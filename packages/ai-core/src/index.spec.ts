@@ -1,4 +1,4 @@
-import { aiConfigSchema, chunkSegments, OllamaEmbedding, OllamaGeneration, parseSubtitles, validateSegments } from './index';
+import { aiConfigSchema, chunkSegments, LocalHashEmbedding, OllamaEmbedding, OllamaGeneration, parseSubtitles, rankChunksLexically, validateSegments } from './index';
 afterEach(()=>jest.restoreAllMocks());
 test('SRT/VTT giữ timestamp và coi nội dung là dữ liệu',()=>{
   expect(parseSubtitles('WEBVTT\n\n00:01.000 --> 00:03.500\n<b>Xin chào</b>',10)).toEqual([{start_sec:1,end_sec:3.5,text:'<b>Xin chào</b>'}]);
@@ -25,4 +25,22 @@ test('embedding sai chiều hoặc vector 0 bị chặn trước lưu index',asy
   await expect(embed.embed(['Nguồn'])).rejects.toThrow('EMBEDDING_DIMENSION_MISMATCH');
   f.mockResolvedValue(new Response(JSON.stringify({embeddings:[Array(32).fill(0)]})));
   await expect(embed.embed(['Nguồn'])).rejects.toThrow('EMBEDDING_DIMENSION_MISMATCH');
+});
+test('LocalHashEmbedding chuẩn hóa đúng số chiều và xếp hạng từ khóa tương đồng cao hơn', async () => {
+  const cfg = aiConfigSchema.parse({ EMBEDDING_DIMENSIONS: 64, AI_PROVIDER: 'agy' });
+  const local = new LocalHashEmbedding(cfg);
+  const [v1, v2, v3] = await local.embed([
+    'Học lập trình TypeScript và NestJS backend',
+    'Khóa học TypeScript NestJS xây dựng API',
+    'Công thức nấu phở bò truyền thống',
+  ]);
+  expect(v1).toHaveLength(64);
+  expect(v1.some(x => x !== 0)).toBe(true);
+  const dot = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0);
+  expect(dot(v1, v2)).toBeGreaterThan(dot(v1, v3));
+  const ranked = rankChunksLexically('Hỏi về NestJS backend', [
+    { chunk_id: 'c1', text: 'Giới thiệu ẩm thực' },
+    { chunk_id: 'c2', text: 'Kiến trúc NestJS backend controller' },
+  ], 1);
+  expect(ranked[0].chunk_id).toBe('c2');
 });

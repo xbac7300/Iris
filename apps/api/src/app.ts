@@ -18,6 +18,8 @@ import { MediaController } from './media/media.controller';
 import { MediaService, STORAGE } from './media/media.service';
 import { AiController } from './ai/ai.controller';
 import { AiService, AI_CONFIG } from './ai/ai.service';
+import { AssistantController } from './ai/assistant.controller';
+import { AssistantService } from './ai/assistant.service';
 import { aiConfigSchema } from '@lms/ai-core';
 import { LearningController } from './learning/learning.controller';
 import { LearningService } from './learning/learning.service';
@@ -34,8 +36,8 @@ class HealthController {
 }
 
 export async function createApp(config: Config, db: DataSource, storage: ObjectStorage | null = null) {
-  @Module({ controllers: [AuthController, CoursesController, AdminController, AnnouncementsController, HealthController, MediaController, AiController, LearningController],
-    providers: [AuthService, AuthGuard, MediaService, AiService, LearningService, { provide: AI_CONFIG, useValue: process.env.AI_ENABLED === 'true' ? aiConfigSchema.parse(process.env) : null }, { provide: STORAGE, useValue: storage },
+  @Module({ controllers: [AuthController, CoursesController, AdminController, AnnouncementsController, HealthController, MediaController, AiController, AssistantController, LearningController],
+    providers: [AuthService, AuthGuard, MediaService, AiService, AssistantService, LearningService, { provide: AI_CONFIG, useValue: process.env.AI_ENABLED === 'true' ? aiConfigSchema.parse(process.env) : null }, { provide: STORAGE, useValue: storage },
       { provide: DataSource, useValue: db }, { provide: CONFIG, useValue: config }] })
   class AppModule {}
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
@@ -48,6 +50,8 @@ export async function createApp(config: Config, db: DataSource, storage: ObjectS
     'http://127.0.0.1:3000',
     'http://localhost:3001',
     'http://127.0.0.1:3001',
+    'http://192.168.1.114:3000',
+    'http://172.16.167.216:3000',
   ]);
   app.enableCors({
     origin: (requestOrigin, callback) => {
@@ -62,6 +66,9 @@ export async function createApp(config: Config, db: DataSource, storage: ObjectS
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Protection', 'X-Request-ID'],
   });
   app.use((request: Request, response: Response, next: NextFunction) => {
+    if (request.method === 'GET' && (request.path === '/' || request.path === '')) {
+      return response.redirect('/api/docs');
+    }
     request.headers['x-request-id'] = randomUUID();
     response.setHeader('X-Request-ID', request.headers['x-request-id']);
     response.setHeader('Cache-Control', 'no-store');

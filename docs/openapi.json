@@ -3023,6 +3023,132 @@
         ]
       }
     },
+    "/api/v1/admin/analytics/overview": {
+      "get": {
+        "operationId": "Admin_analyticsOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnalyticsOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/users/{id}/roles": {
       "post": {
         "operationId": "Admin_role",
@@ -4098,6 +4224,135 @@
         ]
       }
     },
+    "/api/v1/admin/all-courses": {
+      "get": {
+        "operationId": "Admin_getAllCourses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/courses/{id}/unlock": {
       "post": {
         "operationId": "Admin_unlockCourse",
@@ -4254,6 +4509,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockCourseDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -8743,6 +9008,141 @@
         ]
       }
     },
+    "/api/v1/lessons/{id}/summary/generate": {
+      "post": {
+        "operationId": "Ai_generateSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/lessons/{id}/chat": {
       "post": {
         "operationId": "Ai_chat",
@@ -9033,6 +9433,961 @@
         ],
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/v1/assistant/conversations": {
+      "get": {
+        "operationId": "Assistant_listConversations",
+        "parameters": [
+          {
+            "name": "role_mode",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "STUDENT",
+                "INSTRUCTOR",
+                "ADMIN"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantConversationSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/conversations/{id}": {
+      "get": {
+        "operationId": "Assistant_getConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      },
+      "patch": {
+        "operationId": "Assistant_renameConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameConversationInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConversationSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      },
+      "delete": {
+        "operationId": "Assistant_deleteConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/chat": {
+      "post": {
+        "operationId": "Assistant_chat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantChatInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantChatResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/execute": {
+      "post": {
+        "operationId": "Assistant_execute",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantExecuteInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantExecuteResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/v1/assistant/extract-file": {
+      "post": {
+        "operationId": "Assistant_extractFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractFileInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractFileResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -11123,6 +12478,132 @@
           "assessment"
         ]
       }
+    },
+    "/api/v1/instructor/analytics/studio": {
+      "get": {
+        "operationId": "Learning_studio",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructorStudioAnalyticsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Lỗi có mã và request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "assessment"
+        ]
+      }
     }
   },
   "info": {
@@ -11418,6 +12899,21 @@
           "like_count": {
             "type": "number"
           },
+          "enrollment_count": {
+            "type": "number"
+          },
+          "enrollments_week": {
+            "type": "number"
+          },
+          "enrollments_month": {
+            "type": "number"
+          },
+          "enrollments_year": {
+            "type": "number"
+          },
+          "trending_score": {
+            "type": "number"
+          },
           "user_liked": {
             "type": "boolean"
           },
@@ -11685,6 +13181,10 @@
           "disabled": {
             "type": "boolean"
           },
+          "disabled_from": {
+            "type": "string",
+            "nullable": true
+          },
           "disabled_until": {
             "type": "string",
             "nullable": true
@@ -11733,6 +13233,232 @@
           "chats_today",
           "failed_ai_tasks",
           "pending_media_jobs"
+        ]
+      },
+      "AdminKpisDto": {
+        "type": "object",
+        "properties": {
+          "total_users": {
+            "type": "number"
+          },
+          "new_users": {
+            "type": "number"
+          },
+          "active_users": {
+            "type": "number"
+          },
+          "total_courses": {
+            "type": "number"
+          },
+          "published_courses": {
+            "type": "number"
+          },
+          "draft_courses": {
+            "type": "number"
+          },
+          "locked_courses": {
+            "type": "number"
+          },
+          "total_enrollments": {
+            "type": "number"
+          },
+          "new_enrollments": {
+            "type": "number"
+          },
+          "total_ai_chats": {
+            "type": "number"
+          },
+          "ai_chats_period": {
+            "type": "number"
+          },
+          "pending_complaints": {
+            "type": "number"
+          },
+          "total_watch_hours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_users",
+          "new_users",
+          "active_users",
+          "total_courses",
+          "published_courses",
+          "draft_courses",
+          "locked_courses",
+          "total_enrollments",
+          "new_enrollments",
+          "total_ai_chats",
+          "ai_chats_period",
+          "pending_complaints",
+          "total_watch_hours"
+        ]
+      },
+      "AdminRoleBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "student": {
+            "type": "number"
+          },
+          "instructor": {
+            "type": "number"
+          },
+          "admin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student",
+          "instructor",
+          "admin"
+        ]
+      },
+      "AdminPlatformSplitDto": {
+        "type": "object",
+        "properties": {
+          "web_users": {
+            "type": "number"
+          },
+          "mobile_users": {
+            "type": "number"
+          },
+          "web_sessions": {
+            "type": "number"
+          },
+          "mobile_sessions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "web_users",
+          "mobile_users",
+          "web_sessions",
+          "mobile_sessions"
+        ]
+      },
+      "AdminDailyGrowthDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "new_users": {
+            "type": "number"
+          },
+          "new_enrollments": {
+            "type": "number"
+          },
+          "ai_chats": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "new_users",
+          "new_enrollments",
+          "ai_chats"
+        ]
+      },
+      "AdminTopCourseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "enrolled": {
+            "type": "number"
+          },
+          "avg_rating": {
+            "type": "number"
+          },
+          "like_count": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "enrolled",
+          "avg_rating",
+          "like_count",
+          "status"
+        ]
+      },
+      "AdminRecentAuditDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actor_name",
+          "action",
+          "resource_id",
+          "created_at"
+        ]
+      },
+      "AdminAnalyticsOverviewDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/AdminKpisDto"
+          },
+          "users_by_role": {
+            "$ref": "#/components/schemas/AdminRoleBreakdownDto"
+          },
+          "platform_split": {
+            "$ref": "#/components/schemas/AdminPlatformSplitDto"
+          },
+          "daily_growth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDailyGrowthDto"
+            }
+          },
+          "top_courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTopCourseDto"
+            }
+          },
+          "recent_audits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRecentAuditDto"
+            }
+          }
+        },
+        "required": [
+          "days",
+          "kpis",
+          "users_by_role",
+          "platform_split",
+          "daily_growth",
+          "top_courses",
+          "recent_audits"
         ]
       },
       "RoleInputDto": {
@@ -11859,11 +13585,37 @@
           },
           "admin_notes": {
             "type": "string"
+          },
+          "days": {
+            "type": "number"
+          },
+          "locked_from": {
+            "type": "string"
+          },
+          "locked_until": {
+            "type": "string"
           }
         },
         "required": [
           "action"
         ]
+      },
+      "LockCourseDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number"
+          },
+          "locked_from": {
+            "type": "string"
+          },
+          "locked_until": {
+            "type": "string"
+          }
+        }
       },
       "NotificationDto": {
         "type": "object",
@@ -12621,6 +14373,396 @@
           "citations"
         ]
       },
+      "AssistantConversationSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role_mode": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "INSTRUCTOR",
+              "ADMIN"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message_count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "role_mode",
+          "updated_at",
+          "message_count"
+        ]
+      },
+      "AssistantSuggestedCourseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "avg_rating": {
+            "type": "number"
+          },
+          "like_count": {
+            "type": "number"
+          },
+          "user_enrolled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "tag",
+          "avg_rating",
+          "like_count",
+          "user_enrolled"
+        ]
+      },
+      "AssistantProposalDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "CREATE_COURSE",
+              "UPDATE_COURSE",
+              "CREATE_QUIZ",
+              "CREATE_ANNOUNCEMENT",
+              "LOCK_USER",
+              "UNLOCK_USER",
+              "LOCK_COURSE",
+              "UNLOCK_COURSE"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "type",
+          "summary",
+          "payload"
+        ]
+      },
+      "AssistantMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "attachment_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "suggested_courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSuggestedCourseDto"
+            }
+          },
+          "proposal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantProposalDto"
+              }
+            ]
+          },
+          "executed_message": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "text",
+          "created_at"
+        ]
+      },
+      "AssistantConversationDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "role_mode": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "INSTRUCTOR",
+              "ADMIN"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessageDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "role_mode",
+          "updated_at",
+          "messages"
+        ]
+      },
+      "RenameConversationInputDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "AssistantHistoryItemDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "AssistantAttachmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ]
+      },
+      "AssistantChatInputDto": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversation_title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "message": {
+            "type": "string"
+          },
+          "role_mode": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "INSTRUCTOR",
+              "ADMIN"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantHistoryItemDto"
+            }
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/AssistantAttachmentDto"
+          }
+        },
+        "required": [
+          "message",
+          "role_mode"
+        ]
+      },
+      "AssistantChatResponseDto": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "suggested_courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSuggestedCourseDto"
+            }
+          },
+          "proposal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssistantProposalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "conversation_id",
+          "message_id",
+          "reply",
+          "provider"
+        ]
+      },
+      "AssistantExecuteInputDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CREATE_COURSE",
+              "UPDATE_COURSE",
+              "CREATE_QUIZ",
+              "CREATE_ANNOUNCEMENT",
+              "LOCK_USER",
+              "UNLOCK_USER",
+              "LOCK_COURSE",
+              "UNLOCK_COURSE"
+            ]
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "type",
+          "payload"
+        ]
+      },
+      "AssistantExecuteResponseDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ]
+      },
+      "ExtractFileInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "base64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "base64"
+        ]
+      },
+      "ExtractFileResponseDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ]
+      },
       "QuizOptionInput": {
         "type": "object",
         "properties": {
@@ -13370,6 +15512,191 @@
           "not_submitted",
           "average_best_score",
           "measured_at"
+        ]
+      },
+      "StudioOverviewDto": {
+        "type": "object",
+        "properties": {
+          "total_courses": {
+            "type": "number"
+          },
+          "total_enrollments": {
+            "type": "number"
+          },
+          "new_enrollments": {
+            "type": "number"
+          },
+          "total_watch_hours": {
+            "type": "number"
+          },
+          "avg_completion_rate": {
+            "type": "number"
+          },
+          "avg_quiz_score": {
+            "type": "number",
+            "nullable": true
+          },
+          "avg_rating": {
+            "type": "number"
+          },
+          "total_likes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_courses",
+          "total_enrollments",
+          "new_enrollments",
+          "total_watch_hours",
+          "avg_completion_rate",
+          "avg_quiz_score",
+          "avg_rating",
+          "total_likes"
+        ]
+      },
+      "StudioDailyPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "enrollments": {
+            "type": "number"
+          },
+          "watch_minutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "enrollments",
+          "watch_minutes"
+        ]
+      },
+      "StudioCourseBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrolled": {
+            "type": "number"
+          },
+          "completed": {
+            "type": "number"
+          },
+          "completion_rate": {
+            "type": "number"
+          },
+          "avg_rating": {
+            "type": "number"
+          },
+          "like_count": {
+            "type": "number"
+          },
+          "watch_hours": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "course_id",
+          "title",
+          "status",
+          "enrolled",
+          "completed",
+          "completion_rate",
+          "avg_rating",
+          "like_count",
+          "watch_hours"
+        ]
+      },
+      "StudioLessonBreakdownDto": {
+        "type": "object",
+        "properties": {
+          "lesson_id": {
+            "type": "string"
+          },
+          "lesson_title": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "course_title": {
+            "type": "string"
+          },
+          "viewers": {
+            "type": "number"
+          },
+          "completed_count": {
+            "type": "number"
+          },
+          "completion_rate": {
+            "type": "number"
+          },
+          "avg_watched_sec": {
+            "type": "number"
+          },
+          "duration_sec": {
+            "type": "number"
+          },
+          "retention_rate": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "lesson_title",
+          "course_id",
+          "course_title",
+          "viewers",
+          "completed_count",
+          "completion_rate",
+          "avg_watched_sec",
+          "duration_sec",
+          "retention_rate"
+        ]
+      },
+      "InstructorStudioAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/StudioOverviewDto"
+          },
+          "daily_series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudioDailyPointDto"
+            }
+          },
+          "courses_breakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudioCourseBreakdownDto"
+            }
+          },
+          "lessons_breakdown": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudioLessonBreakdownDto"
+            }
+          }
+        },
+        "required": [
+          "days",
+          "overview",
+          "daily_series",
+          "courses_breakdown",
+          "lessons_breakdown"
         ]
       },
       "ErrorDto": {

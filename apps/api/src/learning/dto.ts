@@ -126,3 +126,49 @@ export class LessonProgressDto { @ApiProperty() lesson_id!:string; @ApiProperty(
 export class QuizProgressDto { @ApiProperty() quiz_id!:string; @ApiProperty() title!:string; @ApiProperty() passed!:boolean; @ApiProperty() required!:boolean; @ApiProperty({type:Number,nullable:true}) best_score!:number|null; }
 export class CourseProgressDto { @ApiProperty({type:[LessonProgressDto]}) lessons!:LessonProgressDto[]; @ApiProperty({type:[QuizProgressDto]}) quizzes!:QuizProgressDto[]; @ApiProperty() required_count!:number; @ApiProperty() completed_count!:number; @ApiProperty() complete!:boolean; }
 export class AnalyticsDto { @ApiProperty() cohort!:string; @ApiProperty() enrolled!:number; @ApiProperty() completed!:number; @ApiProperty() submitted!:number; @ApiProperty() not_submitted!:number; @ApiProperty({type:Number,nullable:true}) average_best_score!:number|null; @ApiProperty() measured_at!:string; }
+
+export class StudioOverviewDto {
+  @ApiProperty() total_courses!: number;
+  @ApiProperty() total_enrollments!: number;
+  @ApiProperty() new_enrollments!: number;
+  @ApiProperty() total_watch_hours!: number;
+  @ApiProperty() avg_completion_rate!: number;
+  @ApiProperty({ type: Number, nullable: true }) avg_quiz_score!: number | null;
+  @ApiProperty() avg_rating!: number;
+  @ApiProperty() total_likes!: number;
+}
+export class StudioDailyPointDto {
+  @ApiProperty() date!: string;
+  @ApiProperty() enrollments!: number;
+  @ApiProperty() watch_minutes!: number;
+}
+export class StudioCourseBreakdownDto {
+  @ApiProperty() course_id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty() enrolled!: number;
+  @ApiProperty() completed!: number;
+  @ApiProperty() completion_rate!: number;
+  @ApiProperty() avg_rating!: number;
+  @ApiProperty() like_count!: number;
+  @ApiProperty() watch_hours!: number;
+}
+export class StudioLessonBreakdownDto {
+  @ApiProperty() lesson_id!: string;
+  @ApiProperty() lesson_title!: string;
+  @ApiProperty() course_id!: string;
+  @ApiProperty() course_title!: string;
+  @ApiProperty() viewers!: number;
+  @ApiProperty() completed_count!: number;
+  @ApiProperty() completion_rate!: number;
+  @ApiProperty() avg_watched_sec!: number;
+  @ApiProperty() duration_sec!: number;
+  @ApiProperty() retention_rate!: number;
+}
+export class InstructorStudioAnalyticsDto {
+  @ApiProperty() days!: number;
+  @ApiProperty({ type: StudioOverviewDto }) overview!: StudioOverviewDto;
+  @ApiProperty({ type: [StudioDailyPointDto] }) daily_series!: StudioDailyPointDto[];
+  @ApiProperty({ type: [StudioCourseBreakdownDto] }) courses_breakdown!: StudioCourseBreakdownDto[];
+  @ApiProperty({ type: [StudioLessonBreakdownDto] }) lessons_breakdown!: StudioLessonBreakdownDto[];
+}

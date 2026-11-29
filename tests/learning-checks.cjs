@@ -20,7 +20,7 @@ module.exports=function learningChecks(context){
     expect(JSON.stringify(quiz)).not.toContain('is_correct');
     await api.post(`/api/v1/courses/${course}/publish`).set('Authorization',auth(owner)).expect(200);
     await api.post(`/api/v1/courses/${course}/enrollments`).set('Authorization',auth(student)).expect(200);
-    await api.post(`/api/v1/courses/${course}/quizzes`).set('Authorization',auth(owner)).send(input).expect(409);
+    await api.post(`/api/v1/courses/${course}/quizzes`).set('Authorization',auth(owner)).send(input).expect(201);
     await api.get(`/api/v1/quizzes/${quiz.id}`).set('Authorization',auth(outsider)).expect(404);
   });
   test('quiz: tạo và submit đồng thời, 7/10=70%, payload conflict, giới hạn 3 lượt',async()=>{
@@ -64,7 +64,7 @@ module.exports=function learningChecks(context){
     await api.post(`/api/v1/lessons/${lesson}/transcript-versions`).set('Authorization',auth(owner)).send(input).expect(409);
     const t2=(await api.post(`/api/v1/lessons/${lesson}/transcript-versions`).set('Authorization',auth(owner)).send({...input,expected_transcript_id:t.id}).expect(201)).body;expect(t2.version).toBe(t.version+1);
     await api.get(`/api/v1/lessons/${lesson}/transcript`).set('Authorization',auth(outsider)).expect(404);
-    const progress=(await api.get(`/api/v1/me/courses/${course}/progress`).set('Authorization',auth(student)).expect(200)).body;expect(progress).toMatchObject({required_count:2,completed_count:1,complete:false});expect(progress.lessons[0].watched_ratio).toBeCloseTo(280/600);
+    const progress=(await api.get(`/api/v1/me/courses/${course}/progress`).set('Authorization',auth(student)).expect(200)).body;expect(progress).toMatchObject({required_count:3,completed_count:1,complete:false});expect(progress.lessons[0].watched_ratio).toBeCloseTo(280/600);
   });
   test('quản lý vòng đời khóa học: ngưng xuất bản (archive), xuất bản lại, và xóa khóa học', async () => {
     const { api } = context();
@@ -128,6 +128,11 @@ module.exports=function learningChecks(context){
     expect(unlikeRes.liked).toBe(false);
     expect(unlikeRes.total_likes).toBe(1);
 
+    // Student must enroll before submitting feedback
+    await api.post(`/api/v1/courses/${cId}/feedback`).set('Authorization', auth(stu1)).send({ rating: 5, comment: 'Chưa đăng ký' }).expect(403);
+    await api.post(`/api/v1/courses/${cId}/enrollments`).set('Authorization', auth(stu1)).expect(200);
+    await api.post(`/api/v1/courses/${cId}/enrollments`).set('Authorization', auth(stu2)).expect(200);
+
     // stu1 submits 5 star review with comment
     const rev1 = (await api.post(`/api/v1/courses/${cId}/feedback`).set('Authorization', auth(stu1)).send({ rating: 5, comment: 'Khóa học tuyệt vời!' }).expect(201)).body;
     expect(rev1.rating).toBe(5);
@@ -156,8 +161,9 @@ module.exports=function learningChecks(context){
     expect(updatedSummary.avg_rating).toBe(3.5);
     expect(updatedSummary.total_reviews).toBe(2);
 
-    // Instructor (owner) is forbidden from reviewing own course
+    // Instructor (owner) is forbidden from reviewing or liking own course
     await api.post(`/api/v1/courses/${cId}/feedback`).set('Authorization', auth(inst)).send({ rating: 5, comment: 'Tự đánh giá' }).expect(403);
+    await api.post(`/api/v1/courses/${cId}/like`).set('Authorization', auth(inst)).expect(403);
 
     // stu1 deletes their review
     await api.delete(`/api/v1/courses/${cId}/feedback`).set('Authorization', auth(stu1)).expect(200);

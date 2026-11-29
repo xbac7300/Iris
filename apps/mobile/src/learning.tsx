@@ -143,7 +143,9 @@ export function NativeLesson({
       ]);
       if (active) {
         if (t.data) setTranscript(t.data);
-        if (s.data) setSummary(s.data);
+        if (s.data) {
+          setSummary(prev => (s.data!.status === 'READY' || prev?.status !== 'READY' ? s.data! : prev));
+        }
         if (h.data) setHistory(h.data);
       }
     };
@@ -310,6 +312,39 @@ export function NativeLesson({
       {/* TAB CONTENT: Summary */}
       {tab === 'summary' && (
         <View style={styles.tabPanel}>
+          <TouchableOpacity
+            disabled={busy}
+            style={{
+              borderColor: colors.primary,
+              backgroundColor: colors.cardElevated,
+              marginBottom: 10,
+              paddingVertical: 9,
+              borderRadius: 8,
+              alignItems: 'center',
+              borderWidth: 1,
+            }}
+            onPress={() => {
+              void (async () => {
+                setBusy(true);
+                setMessage('');
+                try {
+                  const res = await session.api.POST('/api/v1/lessons/{id}/summary/generate', {
+                    params: { path: { id: playback.lesson_id } },
+                  });
+                  if (res.data) setSummary(res.data);
+                  else if (res.error) setMessage(res.error.message || 'Không tạo được tóm tắt.');
+                } catch {
+                  setMessage('Chưa kết nối được AI để tạo tóm tắt.');
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+              {busy ? 'Đang tạo tóm tắt AI...' : summary?.status === 'READY' ? 'Tạo lại tóm tắt AI' : 'Tạo tóm tắt AI ngay'}
+            </Text>
+          </TouchableOpacity>
           {summary?.status === 'READY' ? (
             summary.sections.map((sec, idx) => (
               <View key={idx} style={[styles.summarySection, { backgroundColor: colors.cardElevated }]}>
@@ -320,7 +355,7 @@ export function NativeLesson({
           ) : (
             <View style={styles.emptyTabBox}>
               <Text style={[styles.emptyTabText, { color: colors.textMuted }]}>
-                Tóm tắt toàn bài đang được chuẩn bị. Bạn có thể xem video trong lúc chờ.
+                Tóm tắt toàn bài đang được chuẩn bị. Bạn có thể nhấn “Tạo tóm tắt AI ngay” ở trên hoặc xem video trong lúc chờ.
               </Text>
             </View>
           )}
@@ -1057,14 +1092,20 @@ export function NativeQuiz({
 export function NativeReviewsAndComplaints({
   courseId,
   isEnrolled,
-  isOwner,
+  isOwner = false,
+  onChanged,
 }: {
   courseId: string;
   isEnrolled: boolean;
   isOwner?: boolean;
+  onChanged?: () => void;
 }) {
   const { colors, isDark } = useTheme();
   const [reviews, setReviews] = useState<FeedbackItem[]>([]);
+  const [avgRating, setAvgRating] = useState<number>(0);
+  const [totalReviews, setTotalReviews] = useState<number>(0);
+  const [totalLikes, setTotalLikes] = useState<number>(0);
+  const [hasReviewed, setHasReviewed] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
   const [comment, setComment] = useState<string>('');
   const [busyReview, setBusyReview] = useState(false);
@@ -1082,8 +1123,18 @@ export function NativeReviewsAndComplaints({
       const { data } = await session.api.GET('/api/v1/courses/{id}/feedback', {
         params: { path: { id: courseId } },
       });
-      if (data && data.reviews) {
-        setReviews(data.reviews);
+      if (data) {
+        setReviews(data.reviews ?? []);
+        setAvgRating(Number(data.avg_rating || 0));
+        setTotalReviews(Number(data.total_reviews || 0));
+        setTotalLikes(Number(data.total_likes || 0));
+        if (data.user_review) {
+          setHasReviewed(true);
+          setRating(data.user_review.rating);
+          setComment(data.user_review.comment || '');
+        } else {
+          setHasReviewed(false);
+        }
       }
     } catch {
       // Bỏ qua lỗi
@@ -1095,7 +1146,7 @@ export function NativeReviewsAndComplaints({
   }, [loadFeedback]);
 
   const handleSubmitReview = async () => {
-    if (!session) return;
+    if (!session || isOwner) return;
     setBusyReview(true);
     setReviewMessage('');
     try {
@@ -1104,9 +1155,9 @@ export function NativeReviewsAndComplaints({
         body: { rating, comment: comment.trim() },
       });
       if (error) throw new Error(error.message);
-      setComment('');
-      setReviewMessage('Đã gửi đánh giá khóa học thành công!');
-      void loadFeedback();
+      setReviewMessage(hasReviewed ? 'Đã cập nhật đánh giá thành công!' : 'Đã gửi đánh giá khóa học thành công!');
+      await loadFeedback();
+      onChanged?.();
     } catch (e) {
       setReviewMessage(e instanceof Error ? e.message : 'Chưa gửi được đánh giá.');
     } finally {
@@ -1114,8 +1165,37 @@ export function NativeReviewsAndComplaints({
     }
   };
 
+  const handleDeleteReview = async () => {
+    if (!session || isOwner) return;
+    setBusyReview(true);
+    setReviewMessage('');
+    try {
+      let { error } = await session.api.DELETE('/api/v1/courses/{id}/feedback', {
+        params: { path: { id: courseId } },
+      });
+      if (error) {
+        const retry = await session.api.POST('/api/v1/courses/{id}/feedback/delete', {
+          params: { path: { id: courseId } },
+        });
+        error = retry.error;
+      }
+      if (error) throw new Error(error.message);
+      setHasReviewed(false);
+      setRating(5);
+      setComment('');
+      setReviewMessage('Đã xóa đánh giá của bạn.');
+      await loadFeedback();
+      onChanged?.();
+    } catch (e) {
+      setReviewMessage(e instanceof Error ? e.message : 'Không thể xóa đánh giá.');
+    } finally {
+      setBusyReview(false);
+    }
+  };
+
   const handleSubmitComplaint = async () => {
-    if (!session || !complaintDescription.trim()) {
+    if (!session || isOwner) return;
+    if (!complaintDescription.trim()) {
       setComplaintMessage('Vui lòng mô tả chi tiết lý do khiếu nại.');
       return;
     }
@@ -1145,10 +1225,33 @@ export function NativeReviewsAndComplaints({
       <View style={[styles.reviewSectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.sectionHeader, { color: colors.text }]}>Đánh giá khóa học</Text>
 
+        {/* Overview summary */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 10, backgroundColor: colors.cardElevated, borderColor: colors.border, borderWidth: 1, marginBottom: 14 }}>
+          <View style={{ alignItems: 'center', minWidth: 68 }}>
+            <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>
+              {avgRating > 0 ? avgRating.toFixed(1) : '0.0'}
+            </Text>
+            <Text style={{ color: '#f59e0b', fontSize: 12, letterSpacing: 1 }}>
+              {'★'.repeat(Math.round(avgRating))}
+              <Text style={{ color: isDark ? '#334155' : '#cbd5e1' }}>
+                {'★'.repeat(5 - Math.min(5, Math.round(avgRating)))}
+              </Text>
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
+              {totalReviews} đánh giá · {totalLikes} lượt yêu thích
+            </Text>
+            <Text style={{ fontSize: 11.5, color: colors.textMuted, marginTop: 2 }}>
+              Tổng hợp trực tiếp vào xếp hạng và phân tích khóa học.
+            </Text>
+          </View>
+        </View>
+
         {isOwner ? (
           <View style={{ backgroundColor: colors.cardElevated, borderColor: colors.border, borderWidth: 1, borderStyle: 'dashed', borderRadius: 8, padding: 14, marginBottom: 16 }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textSecondary }}>
-              Giảng viên không thể tự đánh giá khóa học của chính mình.
+              Chủ khóa học không thể tự đánh giá, cho sao hay khiếu nại khóa học của chính mình.
             </Text>
             <Text style={{ fontSize: 12, color: colors.textMuted, marginTop: 4, lineHeight: 18 }}>
               Bạn có thể đọc các nhận xét và đánh giá từ học viên bên dưới để cải thiện chất lượng khóa học.
@@ -1156,7 +1259,9 @@ export function NativeReviewsAndComplaints({
           </View>
         ) : isEnrolled ? (
           <View style={[styles.writeReviewBox, { backgroundColor: colors.cardElevated }]}>
-            <Text style={[styles.label, { color: colors.text }]}>Đánh giá của bạn:</Text>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {hasReviewed ? 'Chỉnh sửa đánh giá của bạn:' : 'Đánh giá của bạn:'}
+            </Text>
             {/* 5 Stars picker with gold stars */}
             <View style={styles.starPickerRow}>
               {[1, 2, 3, 4, 5].map(star => (
@@ -1191,15 +1296,34 @@ export function NativeReviewsAndComplaints({
               <Text style={styles.feedbackSuccessText}>{reviewMessage}</Text>
             ) : null}
 
-            <TouchableOpacity
-              style={[styles.primaryButton, { backgroundColor: colors.primary }, busyReview && styles.buttonDisabled]}
-              onPress={handleSubmitReview}
-              disabled={busyReview}
-            >
-              <Text style={styles.primaryButtonText}>Gửi đánh giá</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <TouchableOpacity
+                style={[styles.primaryButton, { backgroundColor: colors.primary, flex: 1 }, busyReview && styles.buttonDisabled]}
+                onPress={handleSubmitReview}
+                disabled={busyReview}
+              >
+                <Text style={styles.primaryButtonText}>
+                  {busyReview ? 'Đang gửi…' : hasReviewed ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}
+                </Text>
+              </TouchableOpacity>
+              {hasReviewed && (
+                <TouchableOpacity
+                  style={{ paddingVertical: 11, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: '#fca5a5' }}
+                  onPress={handleDeleteReview}
+                  disabled={busyReview}
+                >
+                  <Text style={{ color: '#dc2626', fontSize: 12.5, fontWeight: '700' }}>Xóa</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
-        ) : null}
+        ) : (
+          <View style={{ backgroundColor: colors.cardElevated, borderColor: colors.border, borderWidth: 1, borderStyle: 'dashed', borderRadius: 8, padding: 14, marginBottom: 16 }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textMuted }}>
+              Đăng ký tham gia khóa học để gửi đánh giá, nhận xét hoặc khiếu nại.
+            </Text>
+          </View>
+        )}
 
         {/* Existing reviews list */}
         <View style={styles.reviewsList}>

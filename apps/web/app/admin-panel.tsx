@@ -6,6 +6,7 @@ import { session } from './session';
 type AdminUser = components['schemas']['AdminUserDto'];
 type Usage = components['schemas']['UsageDto'];
 type Announcement = components['schemas']['AnnouncementDto'];
+type AdminOverview = components['schemas']['AdminAnalyticsOverviewDto'];
 
 interface ComplaintItem {
   id: string;
@@ -43,6 +44,8 @@ interface LockedCourseItem {
 export function AdminPanel() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [analyticsDays, setAnalyticsDays] = useState<number>(30);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [page, setPage] = useState(0);
   const [, setMessage] = useState('');
@@ -105,10 +108,11 @@ export function AdminPanel() {
     return matchName || matchEmail || matchRole || matchStatus;
   });
 
-  async function load(offset = page) {
-    const [u, s, a, comp, locked, allC] = await Promise.all([
+  async function load(offset = page, days = analyticsDays) {
+    const [u, s, ov, a, comp, locked, allC] = await Promise.all([
       session.api.GET('/api/v1/admin/users', { params: { query: { limit: 20, offset: offset * 20 } } }),
       session.api.GET('/api/v1/admin/users/usage'),
+      session.api.GET('/api/v1/admin/analytics/overview', { params: { query: { days: String(days) } } as never }),
       session.api.GET('/api/v1/admin/announcements'),
       session.api.GET('/api/v1/admin/complaints'),
       session.api.GET('/api/v1/admin/locked-courses'),
@@ -116,6 +120,7 @@ export function AdminPanel() {
     ]);
     if (u.data) setUsers(u.data);
     if (s.data) setUsage(s.data);
+    if (ov.data) setOverview(ov.data);
     if (a.data) setAnnouncements(a.data);
     if (comp.data) setComplaints(comp.data as unknown as ComplaintItem[]);
     if (locked.data) setLockedCourses(locked.data as unknown as LockedCourseItem[]);
@@ -184,8 +189,8 @@ export function AdminPanel() {
   }
 
   useEffect(() => {
-    void load(page).catch(() => setMessage('Không tải được dữ liệu quản trị.'));
-  }, [page]);
+    void load(page, analyticsDays).catch(() => setMessage('Không tải được dữ liệu quản trị.'));
+  }, [page, analyticsDays]);
 
   async function act(fn: () => Promise<void>) {
     setBusy(true);
@@ -307,6 +312,103 @@ export function AdminPanel() {
               <p className="small">
                 {usage.failed_ai_tasks} tác vụ AI lỗi · {usage.pending_media_jobs} video đang xử lý
               </p>
+            </div>
+          )}
+
+          {overview && (
+            <div className="panel" style={{ marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <p className="eyebrow" style={{ margin: '0 0 2px' }}>PHÂN TÍCH HỆ THỐNG</p>
+                  <h3 style={{ margin: 0 }}>Tổng quan người dùng App / Web & Hoạt động</h3>
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {[7, 30, 90, 365].map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={analyticsDays === d ? 'primary' : 'secondary'}
+                      onClick={() => setAnalyticsDays(d)}
+                      style={{ padding: '5px 10px', fontSize: '12px', borderRadius: '6px' }}
+                    >
+                      {d === 365 ? '1 năm' : `${d} ngày`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+                {[
+                  { label: 'Phiên đang mở', val: overview.kpis.active_users, sub: `+${overview.kpis.new_users} user mới` },
+                  { label: 'Tổng đăng ký', val: overview.kpis.total_enrollments, sub: `+${overview.kpis.new_enrollments} trong kỳ` },
+                  { label: 'Giờ học toàn sàn', val: `${overview.kpis.total_watch_hours}h`, sub: `${overview.kpis.published_courses} khóa đang mở` },
+                  { label: 'Tương tác AI', val: overview.kpis.total_ai_chats, sub: `${overview.kpis.ai_chats_period} lượt trong kỳ` },
+                  { label: 'Khiếu nại chờ', val: overview.kpis.pending_complaints, sub: `${overview.kpis.locked_courses} khóa đang khóa` },
+                ].map(item => (
+                  <div key={item.label} style={{ padding: '12px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', display: 'block' }}>{item.label}</span>
+                    <strong style={{ fontSize: '20px', color: 'var(--text-primary)' }}>{item.val}</strong>
+                    <span style={{ fontSize: '11px', color: 'var(--green)', display: 'block' }}>{item.sub}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Web vs Mobile App split + Roles */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' }}>
+                  <strong style={{ fontSize: '13px', display: 'block', marginBottom: '8px' }}>Tỷ lệ người dùng Web vs App Mobile</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                    <span>Web: <strong>{overview.platform_split.web_users}</strong> user ({overview.platform_split.web_sessions} phiên)</span>
+                    <span>App: <strong>{overview.platform_split.mobile_users}</strong> user ({overview.platform_split.mobile_sessions} phiên)</span>
+                  </div>
+                  {(() => {
+                    const total = Math.max(1, overview.platform_split.web_sessions + overview.platform_split.mobile_sessions);
+                    const webPct = Math.round((overview.platform_split.web_sessions / total) * 100);
+                    return (
+                      <div style={{ height: '8px', borderRadius: '99px', background: '#3b82f6', overflow: 'hidden' }}>
+                        <div style={{ width: `${webPct}%`, height: '100%', background: 'var(--green)' }} />
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' }}>
+                  <strong style={{ fontSize: '13px', display: 'block', marginBottom: '8px' }}>Phân bố vai trò hệ thống</strong>
+                  <div style={{ display: 'flex', gap: '14px', fontSize: '13px', flexWrap: 'wrap' }}>
+                    <span>Học viên: <strong>{overview.users_by_role.student}</strong></span>
+                    <span>Giảng viên: <strong>{overview.users_by_role.instructor}</strong></span>
+                    <span>Admin: <strong>{overview.users_by_role.admin}</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Growth Mini Chart & Top Courses */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' }}>
+                  <strong style={{ fontSize: '13px', display: 'block', marginBottom: '8px' }}>Tăng trưởng theo ngày (User & Đăng ký)</strong>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '90px', overflowX: 'auto' }}>
+                    {(() => {
+                      const maxVal = Math.max(1, ...overview.daily_growth.map(g => g.new_users + g.new_enrollments));
+                      return overview.daily_growth.slice(-14).map(g => (
+                        <div key={g.date} title={`${g.date}: ${g.new_users} user mới, ${g.new_enrollments} đăng ký`} style={{ flex: '1 0 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
+                          <div style={{ width: '100%', maxWidth: '14px', height: `${Math.max(4, Math.round(((g.new_users + g.new_enrollments) / maxVal) * 66))}px`, background: 'var(--green)', borderRadius: '3px 3px 0 0', opacity: g.new_users + g.new_enrollments > 0 ? 1 : 0.25 }} />
+                          <span style={{ fontSize: '9px', color: 'var(--text-muted)' }}>{g.date}</span>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+
+                <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)' }}>
+                  <strong style={{ fontSize: '13px', display: 'block', marginBottom: '8px' }}>Top khóa học nổi bật</strong>
+                  {overview.top_courses.map(tc => (
+                    <div key={tc.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '4px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }}>{tc.title}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{tc.enrolled} HV · {tc.like_count} thích</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

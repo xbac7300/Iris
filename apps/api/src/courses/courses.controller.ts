@@ -61,6 +61,11 @@ export class CourseDto {
   @ApiPropertyOptional() avg_rating?: number;
   @ApiPropertyOptional() review_count?: number;
   @ApiPropertyOptional() like_count?: number;
+  @ApiPropertyOptional() enrollment_count?: number;
+  @ApiPropertyOptional() enrollments_week?: number;
+  @ApiPropertyOptional() enrollments_month?: number;
+  @ApiPropertyOptional() enrollments_year?: number;
+  @ApiPropertyOptional() trending_score?: number;
   @ApiPropertyOptional() user_liked?: boolean;
   @ApiPropertyOptional() user_enrolled?: boolean;
 }
@@ -140,6 +145,13 @@ export class CoursesController {
         COALESCE(ROUND(AVG(f.rating)::numeric, 1), 0)::float AS avg_rating,
         COUNT(DISTINCT f.id)::int AS review_count,
         COUNT(DISTINCT lk.user_id)::int AS like_count,
+        (SELECT count(*)::int FROM enrollments e WHERE e.course_id=c.id AND e.revoked_at IS NULL) AS enrollment_count,
+        ((SELECT count(*)::int FROM enrollments e WHERE e.course_id=c.id AND e.revoked_at IS NULL AND e.created_at >= now() - interval '7 days')
+         + (SELECT count(*)::int FROM course_likes cl WHERE cl.course_id=c.id AND cl.created_at >= now() - interval '7 days')) AS enrollments_week,
+        ((SELECT count(*)::int FROM enrollments e WHERE e.course_id=c.id AND e.revoked_at IS NULL AND e.created_at >= now() - interval '30 days')
+         + (SELECT count(*)::int FROM course_likes cl WHERE cl.course_id=c.id AND cl.created_at >= now() - interval '30 days')) AS enrollments_month,
+        ((SELECT count(*)::int FROM enrollments e WHERE e.course_id=c.id AND e.revoked_at IS NULL AND e.created_at >= now() - interval '365 days')
+         + (SELECT count(*)::int FROM course_likes cl WHERE cl.course_id=c.id AND cl.created_at >= now() - interval '365 days')) AS enrollments_year,
         EXISTS(SELECT 1 FROM course_likes cl WHERE cl.course_id=c.id AND cl.user_id=$1) AS user_liked,
         EXISTS(SELECT 1 FROM enrollments e WHERE e.course_id=c.id AND e.user_id=$1 AND e.revoked_at IS NULL) AS user_enrolled
       FROM courses c
@@ -185,6 +197,11 @@ export class CoursesController {
       avg_rating: Number(r.avg_rating || 0),
       review_count: Number(r.review_count || 0),
       like_count: Number(r.like_count || 0),
+      enrollment_count: Number(r.enrollment_count || 0),
+      enrollments_week: Number(r.enrollments_week || 0),
+      enrollments_month: Number(r.enrollments_month || 0),
+      enrollments_year: Number(r.enrollments_year || 0),
+      trending_score: Number(r.enrollments_week || 0) * 5 + Number(r.enrollments_month || 0) * 2 + Number(r.like_count || 0) * 2 + Math.round(Number(r.avg_rating || 0) * Number(r.review_count || 0)),
       user_liked: Boolean(r.user_liked),
       user_enrolled: Boolean(r.user_enrolled),
     }));
@@ -252,6 +269,9 @@ export class CoursesController {
 
   @Get(':id/feedback') @ApiOkResponse({ type: CourseFeedbackSummaryDto })
   async getFeedback(@Param('id', new ParseUUIDPipe()) id: string, @Req() request: AuthRequest): Promise<CourseFeedbackSummaryDto> {
+    const [courseRow] = await this.db.query('SELECT id FROM courses WHERE id=$1', [id]);
+    if (!courseRow) throw new NotFoundException('Không tìm thấy khóa học.');
+
     const [stats] = await this.db.query(
       `SELECT 
         COALESCE(ROUND(AVG(f.rating)::numeric, 1), 0)::float AS avg_rating,
@@ -266,7 +286,7 @@ export class CoursesController {
       [id, request.principal.id]
     );
 
-    const reviews = await this.db.query(
+    const rawReviews = await this.db.query(
       `SELECT f.id, f.user_id, COALESCE(u.display_name, 'Học viên') as user_name, f.rating, f.comment, f.created_at
        FROM course_feedback f
        JOIN users u ON u.id = f.user_id
@@ -275,7 +295,16 @@ export class CoursesController {
       [id]
     );
 
-    const userReview = reviews.find((r: { user_id: string }) => r.user_id === request.principal.id) || undefined;
+    const reviews: FeedbackItemDto[] = rawReviews.map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      user_id: String(r.user_id),
+      user_name: String(r.user_name || 'Học viên'),
+      rating: Number(r.rating),
+      comment: String(r.comment || ''),
+      created_at: new Date(String(r.created_at)).toISOString(),
+    }));
+
+    const userReview = reviews.find(r => r.user_id === request.principal.id) || undefined;
 
     return {
       avg_rating: stats ? Number(stats.avg_rating || 0) : 0,
@@ -293,10 +322,20 @@ export class CoursesController {
     @Body() input: SubmitFeedbackDto,
     @Req() request: AuthRequest
   ): Promise<FeedbackItemDto> {
-    const [course] = await this.db.query('SELECT id, owner_id FROM courses WHERE id=$1', [id]);
+    const [course] = await this.db.query('SELECT id, owner_id, status FROM courses WHERE id=$1', [id]);
     if (!course) throw new NotFoundException('Không tìm thấy khóa học.');
     if (course.owner_id === request.principal.id) {
-      throw new ForbiddenException('Giảng viên không thể tự đánh giá khóa học của mình.');
+      throw new ForbiddenException('Chủ khóa học không thể tự đánh giá hoặc cho sao khóa học của chính mình.');
+    }
+    if (course.status !== 'PUBLISHED') {
+      throw new ForbiddenException('Chỉ có thể đánh giá khóa học đã được xuất bản.');
+    }
+    const [enrolled] = await this.db.query(
+      'SELECT 1 FROM enrollments WHERE course_id=$1 AND user_id=$2 AND revoked_at IS NULL',
+      [id, request.principal.id]
+    );
+    if (!enrolled) {
+      throw new ForbiddenException('Bạn cần đăng ký tham gia khóa học trước khi gửi đánh giá.');
     }
 
     const [saved] = await this.db.query(
@@ -314,9 +353,9 @@ export class CoursesController {
       id: saved.id,
       user_id: saved.user_id,
       user_name: user?.display_name || 'Học viên',
-      rating: saved.rating,
-      comment: saved.comment,
-      created_at: saved.created_at,
+      rating: Number(saved.rating),
+      comment: String(saved.comment || ''),
+      created_at: new Date(saved.created_at).toISOString(),
     };
   }
 
@@ -336,8 +375,11 @@ export class CoursesController {
   @Post(':id/like') @HttpCode(200)
   @ApiOkResponse({ type: ToggleLikeResponseDto })
   async toggleLike(@Param('id', new ParseUUIDPipe()) id: string, @Req() request: AuthRequest): Promise<ToggleLikeResponseDto> {
-    const [course] = await this.db.query('SELECT id FROM courses WHERE id=$1', [id]);
+    const [course] = await this.db.query('SELECT id, owner_id FROM courses WHERE id=$1', [id]);
     if (!course) throw new NotFoundException('Không tìm thấy khóa học.');
+    if (course.owner_id === request.principal.id) {
+      throw new ForbiddenException('Chủ khóa học không thể tự yêu thích khóa học của chính mình.');
+    }
 
     const [existing] = await this.db.query('SELECT 1 FROM course_likes WHERE course_id=$1 AND user_id=$2', [id, request.principal.id]);
     let liked = false;
@@ -434,13 +476,10 @@ export class CoursesController {
     @Body() input: CreateComplaintDto,
     @Req() request: AuthRequest
   ): Promise<{ success: boolean; id: string }> {
-    if (!request.principal.roles.includes('STUDENT')) {
-      throw new ForbiddenException('Chỉ học viên mới có thể gửi khiếu nại về khóa học.');
-    }
     const [course] = await this.db.query('SELECT id, title, owner_id FROM courses WHERE id=$1', [id]);
     if (!course) throw new NotFoundException('Không tìm thấy khóa học.');
     if (course.owner_id === request.principal.id) {
-      throw new ForbiddenException('Không thể gửi khiếu nại về khóa học của chính bạn.');
+      throw new ForbiddenException('Chủ khóa học không thể tự gửi khiếu nại về khóa học của chính mình.');
     }
 
     const [enrollment] = await this.db.query(

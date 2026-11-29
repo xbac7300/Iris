@@ -16,7 +16,7 @@ export class AuthController {
 
   private checkTransport(request: Request, clientType: string): void {
     const origin = request.headers.origin;
-    const allowed = new Set([this.config.WEB_ORIGIN, 'http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001']);
+    const allowed = new Set([this.config.WEB_ORIGIN, 'http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001', 'http://192.168.1.114:3000', 'http://172.16.167.216:3000']);
     if (clientType === 'web' && (!origin || !allowed.has(origin) || request.headers['x-csrf-protection'] !== '1')) {
       throw new ForbiddenException('Origin hoặc CSRF header không hợp lệ.');
     }

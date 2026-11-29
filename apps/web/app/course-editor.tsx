@@ -144,8 +144,9 @@ export function CourseEditor({ initial, onBack, onChange, isInstructorMode }: { 
   const isLocked = Boolean(course.is_locked);
   // Admin không chỉnh sửa khóa học hay can thiệp quản lý trực tiếp
   const isAdmin = Boolean(session.user?.roles.includes('ADMIN'));
+  const isCourseOwner = Boolean(session.user?.id && session.user.id === course.owner_id);
   // Chỉ khi đang ở chế độ Giảng viên mới có quyền chỉnh sửa khóa học của bản thân
-  const isOwner = Boolean(isInstructorMode && session.user?.id === course.owner_id && session.user.roles.includes('INSTRUCTOR'));
+  const isOwner = Boolean(isInstructorMode && isCourseOwner && session.user?.roles.includes('INSTRUCTOR'));
   // Khi khóa học bị Quản trị viên khóa, chủ khóa cũng KHÔNG thể chỉnh sửa hay tương tác quản lý
   const canManage = isOwner && !isLocked;
   // Cho phép chỉnh sửa, thêm/xóa bài học hoặc chương kể cả khi khóa học đang xuất bản (trừ khi đang bị khóa)
@@ -470,7 +471,7 @@ export function CourseEditor({ initial, onBack, onChange, isInstructorMode }: { 
               Chỉnh sửa thông tin
             </button>
           )}
-          {!canManage && !isAdmin && course.user_enrolled && !isLocked && (
+          {!isCourseOwner && !isAdmin && course.user_enrolled && !isLocked && (
             <button
               type="button"
               className="secondary complaint-btn"
@@ -885,7 +886,16 @@ export function CourseEditor({ initial, onBack, onChange, isInstructorMode }: { 
 
         {editable && <form className="panel inline-form" onSubmit={addModule}><label>Tên chương mới<input name="title" required maxLength={200} placeholder="Ví dụ: Kiến thức nền tảng" /></label><button disabled={busy}>Thêm chương</button></form>}
         {canRead&&<CourseLearning courseId={course.id} owner={Boolean(canManage)}/>}
-        <CourseFeedback courseId={course.id} isOwner={Boolean(isOwner)} />
+        <CourseFeedback
+          courseId={course.id}
+          isOwner={isCourseOwner}
+          isEnrolled={Boolean(course.user_enrolled)}
+          courseStatus={course.status}
+          onChanged={() => {
+            void load();
+            void onChange();
+          }}
+        />
       </div><aside className="course-guide"><p className="eyebrow">TỔNG QUAN KHÓA HỌC</p><div className="guide-number">{ready}<span> / {lessons.length}</span></div><p>video sẵn sàng để học</p><progress value={ready} max={Math.max(1, lessons.length)} /><hr /><h3>{editable ? 'Chuẩn bị bài giảng' : 'Học theo từng bước'}</h3>{canManage?<ol><li>Tạo chương và bài học</li><li>Tải video và chuẩn bị nguồn AI</li><li>Thêm quiz, xem thử và xuất bản</li></ol>:<ol><li>Xem video theo lộ trình</li><li>Ôn lại bằng transcript và hỏi AI</li><li>Làm bài kiểm tra kiến thức</li></ol>}
         {/* Sidebar: Danh mục chương — nhấn để chuyển chương nhanh */}
         {/* Sidebar: Danh mục chương — mũi tên ẩn hiện và bấm vào bài học để chuyển tới */}

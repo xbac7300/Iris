@@ -28,6 +28,8 @@ import {
   setApiUrl,
 } from '../src/session';
 import { useTheme } from '../src/theme';
+import { AdminAnalyticsView, InstructorStudioView } from '../src/analytics';
+import { AiAssistantView } from '../src/assistant';
 
 type Course = components['schemas']['CourseDto'] & {
   is_locked?: boolean;
@@ -80,6 +82,7 @@ export default function Home() {
   const setActiveRoleMode = (mode: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN') => {
     setActiveRoleModeState(mode);
     setGlobalActiveRoleMode(mode);
+    setActiveWorkspaceTab('catalog');
   };
 
   // Login form
@@ -127,7 +130,8 @@ export default function Home() {
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<'all' | 'enrolled' | 'liked' | 'mine' | 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'rating' | 'likes' | 'reviews' | 'name'>('newest');
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'catalog' | 'studio' | 'assistant'>('catalog');
+  const [sortBy, setSortBy] = useState<'newest' | 'trending' | 'hot_week' | 'hot_month' | 'hot_year' | 'rating' | 'likes' | 'reviews' | 'name'>('newest');
   const [starFilter, setStarFilter] = useState<'all' | '4.5' | '4.0' | '3.0'>('all');
   const [showSortFilterModal, setShowSortFilterModal] = useState(false);
 
@@ -832,10 +836,10 @@ export default function Home() {
       if (activeRoleMode === 'INSTRUCTOR') {
         // Giảng viên chỉ xem khóa học của chính mình ở các tab quản lý
         if (c.owner_id !== user?.id) return false;
-        if (activeTab === 'DRAFT' && c.status !== 'DRAFT') return false;
-        if (activeTab === 'PUBLISHED' && c.status !== 'PUBLISHED') return false;
-        if (activeTab === 'ARCHIVED' && c.status !== 'ARCHIVED') return false;
       }
+      if (activeTab === 'DRAFT' && c.status !== 'DRAFT') return false;
+      if (activeTab === 'PUBLISHED' && c.status !== 'PUBLISHED') return false;
+      if (activeTab === 'ARCHIVED' && c.status !== 'ARCHIVED') return false;
 
       // Star filter
       const rating = c.avg_rating || 0;
@@ -846,6 +850,22 @@ export default function Home() {
       return true;
     })
     .sort((a, b) => {
+      if (sortBy === 'trending') {
+        const diff = (b.trending_score || 0) - (a.trending_score || 0);
+        if (diff !== 0) return diff;
+      }
+      if (sortBy === 'hot_week') {
+        const diff = (b.enrollments_week || 0) - (a.enrollments_week || 0);
+        if (diff !== 0) return diff;
+      }
+      if (sortBy === 'hot_month') {
+        const diff = (b.enrollments_month || 0) - (a.enrollments_month || 0);
+        if (diff !== 0) return diff;
+      }
+      if (sortBy === 'hot_year') {
+        const diff = (b.enrollments_year || 0) - (a.enrollments_year || 0);
+        if (diff !== 0) return diff;
+      }
       if (sortBy === 'rating') {
         return (b.avg_rating || 0) - (a.avg_rating || 0);
       }
@@ -974,9 +994,10 @@ export default function Home() {
                   <TouchableOpacity
                     style={[
                       styles.drawerNavItem,
-                      activeTab === 'all' && { backgroundColor: colors.primaryLight },
+                      activeWorkspaceTab === 'catalog' && activeTab === 'all' && { backgroundColor: colors.primaryLight },
                     ]}
                     onPress={() => {
+                      setActiveWorkspaceTab('catalog');
                       setActiveTab('all');
                       setSidebarOpen(false);
                     }}
@@ -984,8 +1005,8 @@ export default function Home() {
                     <Text
                       style={[
                         styles.drawerNavItemText,
-                        { color: activeTab === 'all' ? colors.primary : colors.text },
-                        activeTab === 'all' && { fontWeight: '700' },
+                        { color: activeWorkspaceTab === 'catalog' && activeTab === 'all' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'catalog' && activeTab === 'all' && { fontWeight: '700' },
                       ]}
                     >
                       Khóa học
@@ -995,9 +1016,10 @@ export default function Home() {
                   <TouchableOpacity
                     style={[
                       styles.drawerNavItem,
-                      activeTab === 'DRAFT' && { backgroundColor: colors.primaryLight },
+                      activeWorkspaceTab === 'catalog' && activeTab === 'DRAFT' && { backgroundColor: colors.primaryLight },
                     ]}
                     onPress={() => {
+                      setActiveWorkspaceTab('catalog');
                       setActiveTab('DRAFT');
                       setSidebarOpen(false);
                     }}
@@ -1005,11 +1027,53 @@ export default function Home() {
                     <Text
                       style={[
                         styles.drawerNavItemText,
-                        { color: activeTab === 'DRAFT' ? colors.primary : colors.text },
-                        activeTab === 'DRAFT' && { fontWeight: '700' },
+                        { color: activeWorkspaceTab === 'catalog' && activeTab === 'DRAFT' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'catalog' && activeTab === 'DRAFT' && { fontWeight: '700' },
                       ]}
                     >
                       Bản nháp của tôi
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.drawerNavItem,
+                      activeWorkspaceTab === 'studio' && { backgroundColor: colors.primaryLight },
+                    ]}
+                    onPress={() => {
+                      setActiveWorkspaceTab('studio');
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.drawerNavItemText,
+                        { color: activeWorkspaceTab === 'studio' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'studio' && { fontWeight: '700' },
+                      ]}
+                    >
+                      Phân tích Studio
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.drawerNavItem,
+                      activeWorkspaceTab === 'assistant' && { backgroundColor: colors.primaryLight },
+                    ]}
+                    onPress={() => {
+                      setActiveWorkspaceTab('assistant');
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.drawerNavItemText,
+                        { color: activeWorkspaceTab === 'assistant' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'assistant' && { fontWeight: '700' },
+                      ]}
+                    >
+                      Trợ lý AI
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -1018,9 +1082,10 @@ export default function Home() {
                   <TouchableOpacity
                     style={[
                       styles.drawerNavItem,
-                      activeTab === 'all' && { backgroundColor: colors.primaryLight },
+                      activeWorkspaceTab === 'catalog' && activeTab === 'all' && { backgroundColor: colors.primaryLight },
                     ]}
                     onPress={() => {
+                      setActiveWorkspaceTab('catalog');
                       setActiveTab('all');
                       setSidebarOpen(false);
                     }}
@@ -1028,8 +1093,8 @@ export default function Home() {
                     <Text
                       style={[
                         styles.drawerNavItemText,
-                        { color: activeTab === 'all' ? colors.primary : colors.text },
-                        activeTab === 'all' && { fontWeight: '700' },
+                        { color: activeWorkspaceTab === 'catalog' && activeTab === 'all' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'catalog' && activeTab === 'all' && { fontWeight: '700' },
                       ]}
                     >
                       Tất cả khóa học
@@ -1039,9 +1104,10 @@ export default function Home() {
                   <TouchableOpacity
                     style={[
                       styles.drawerNavItem,
-                      activeTab === 'enrolled' && { backgroundColor: colors.primaryLight },
+                      activeWorkspaceTab === 'catalog' && activeTab === 'enrolled' && { backgroundColor: colors.primaryLight },
                     ]}
                     onPress={() => {
+                      setActiveWorkspaceTab('catalog');
                       setActiveTab('enrolled');
                       setSidebarOpen(false);
                     }}
@@ -1049,20 +1115,21 @@ export default function Home() {
                     <Text
                       style={[
                         styles.drawerNavItemText,
-                        { color: activeTab === 'enrolled' ? colors.primary : colors.text },
-                        activeTab === 'enrolled' && { fontWeight: '700' },
+                        { color: activeWorkspaceTab === 'catalog' && activeTab === 'enrolled' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'catalog' && activeTab === 'enrolled' && { fontWeight: '700' },
                       ]}
                     >
-                      Đang học
+                      Khóa học đã đăng ký
                     </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     style={[
                       styles.drawerNavItem,
-                      activeTab === 'liked' && { backgroundColor: colors.primaryLight },
+                      activeWorkspaceTab === 'catalog' && activeTab === 'liked' && { backgroundColor: colors.primaryLight },
                     ]}
                     onPress={() => {
+                      setActiveWorkspaceTab('catalog');
                       setActiveTab('liked');
                       setSidebarOpen(false);
                     }}
@@ -1070,26 +1137,67 @@ export default function Home() {
                     <Text
                       style={[
                         styles.drawerNavItemText,
-                        { color: activeTab === 'liked' ? colors.primary : colors.text },
-                        activeTab === 'liked' && { fontWeight: '700' },
+                        { color: activeWorkspaceTab === 'catalog' && activeTab === 'liked' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'catalog' && activeTab === 'liked' && { fontWeight: '700' },
                       ]}
                     >
                       Yêu thích
                     </Text>
                   </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.drawerNavItem,
+                      activeWorkspaceTab === 'assistant' && { backgroundColor: colors.primaryLight },
+                    ]}
+                    onPress={() => {
+                      setActiveWorkspaceTab('assistant');
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.drawerNavItemText,
+                        { color: activeWorkspaceTab === 'assistant' ? colors.primary : colors.text },
+                        activeWorkspaceTab === 'assistant' && { fontWeight: '700' },
+                      ]}
+                    >
+                      Trợ lý AI
+                    </Text>
+                  </TouchableOpacity>
                 </>
               ) : (
-                <TouchableOpacity
-                  style={[
-                    styles.drawerNavItem,
-                    { backgroundColor: colors.primaryLight },
-                  ]}
-                  onPress={() => setSidebarOpen(false)}
-                >
-                  <Text style={[styles.drawerNavItemText, { color: colors.primary, fontWeight: '700' }]}>
-                    Bảng Quản trị Hệ thống
-                  </Text>
-                </TouchableOpacity>
+                <>
+                  <TouchableOpacity
+                    style={[
+                      styles.drawerNavItem,
+                      activeWorkspaceTab !== 'assistant' && { backgroundColor: colors.primaryLight },
+                    ]}
+                    onPress={() => {
+                      setActiveWorkspaceTab('catalog');
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <Text style={[styles.drawerNavItemText, { color: activeWorkspaceTab !== 'assistant' ? colors.primary : colors.text, fontWeight: '700' }]}>
+                      Bảng Quản trị Hệ thống
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.drawerNavItem,
+                      activeWorkspaceTab === 'assistant' && { backgroundColor: colors.primaryLight },
+                    ]}
+                    onPress={() => {
+                      setActiveWorkspaceTab('assistant');
+                      setSidebarOpen(false);
+                    }}
+                  >
+                    <Text style={[styles.drawerNavItemText, { color: activeWorkspaceTab === 'assistant' ? colors.primary : colors.text, fontWeight: activeWorkspaceTab === 'assistant' ? '700' : '500' }]}>
+                      Trợ lý AI
+                    </Text>
+                  </TouchableOpacity>
+                </>
               )}
 
               <View style={[styles.drawerDivider, { borderBottomColor: colors.border }]} />
@@ -1396,7 +1504,18 @@ export default function Home() {
           <View style={styles.authenticatedSection}>
             {/* VIEW MODE 1: ADMIN PANEL */}
             {activeRoleMode === 'ADMIN' ? (
+              activeWorkspaceTab === 'assistant' ? (
+                <AiAssistantView
+                  roleMode="ADMIN"
+                  courses={courses}
+                  onCoursesChanged={() => {
+                    void loadCourses();
+                    void loadAdminData();
+                  }}
+                />
+              ) : (
               <View style={styles.adminPanelContainer}>
+                <AdminAnalyticsView />
                 {/* Admin Quick Jump Bar */}
                 <View style={[styles.adminQuickNavCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <Text style={[styles.adminQuickNavLabel, { color: colors.textMuted }]}>
@@ -1741,6 +1860,19 @@ export default function Home() {
                   )}
                 </View>
               </View>
+              )
+            ) : activeWorkspaceTab === 'assistant' ? (
+              <AiAssistantView
+                roleMode={activeRoleMode === 'INSTRUCTOR' ? 'INSTRUCTOR' : 'STUDENT'}
+                courses={activeRoleMode === 'INSTRUCTOR' ? courses.filter(c => c.owner_id === user?.id) : courses}
+                onOpenCourseById={cid => router.push({ pathname: '/course/[id]', params: { id: cid } })}
+                onCoursesChanged={() => void loadCourses()}
+              />
+            ) : activeWorkspaceTab === 'studio' && activeRoleMode === 'INSTRUCTOR' ? (
+              <InstructorStudioView
+                courses={courses.filter(c => c.owner_id === user?.id)}
+                onOpenCourse={c => router.push({ pathname: '/course/[id]', params: { id: c.id } })}
+              />
             ) : (
               /* VIEW MODE 2: STUDENT & INSTRUCTOR VIEWS */
               <View style={styles.catalogContainer}>
@@ -1812,7 +1944,15 @@ export default function Home() {
                       >
                         <Text style={[styles.activeFilterPillText, { color: colors.text }]}>
                           Xếp: {
-                            sortBy === 'rating'
+                            sortBy === 'trending'
+                              ? 'Thịnh hành'
+                              : sortBy === 'hot_week'
+                              ? 'Hot tuần'
+                              : sortBy === 'hot_month'
+                              ? 'Hot tháng'
+                              : sortBy === 'hot_year'
+                              ? 'Hot năm'
+                              : sortBy === 'rating'
                               ? 'Đánh giá cao'
                               : sortBy === 'likes'
                               ? 'Yêu thích'
@@ -1897,10 +2037,10 @@ export default function Home() {
                   {activeRoleMode === 'INSTRUCTOR' ? (
                     <>
                       {[
-                        ['all', `Tất cả (${courses.filter(c => c.owner_id === user.id).length})`],
-                        ['DRAFT', `Bản nháp (${courses.filter(c => c.owner_id === user.id && c.status === 'DRAFT').length})`],
-                        ['PUBLISHED', `Đã xuất bản (${courses.filter(c => c.owner_id === user.id && c.status === 'PUBLISHED').length})`],
-                        ['ARCHIVED', `Lưu trữ (${courses.filter(c => c.owner_id === user.id && c.status === 'ARCHIVED').length})`],
+                        ['all', 'Tất cả'],
+                        ['DRAFT', 'Bản nháp'],
+                        ['PUBLISHED', 'Đã xuất bản'],
+                        ['ARCHIVED', 'Lưu trữ'],
                       ].map(([val, label]) => (
                         <TouchableOpacity
                           key={val}
@@ -1940,7 +2080,7 @@ export default function Home() {
                             activeTab === 'all' && styles.filterTabTextActive,
                           ]}
                         >
-                          Tất cả ({courses.length})
+                          Tất cả
                         </Text>
                       </TouchableOpacity>
 
@@ -1959,7 +2099,7 @@ export default function Home() {
                             activeTab === 'enrolled' && styles.filterTabTextActive,
                           ]}
                         >
-                          Đang học ({courses.filter(c => c.user_enrolled).length})
+                          Khóa học đã đăng ký
                         </Text>
                       </TouchableOpacity>
 
@@ -1978,7 +2118,7 @@ export default function Home() {
                             activeTab === 'liked' && styles.filterTabTextActive,
                           ]}
                         >
-                          Yêu thích ({courses.filter(c => c.user_liked).length})
+                          Yêu thích
                         </Text>
                       </TouchableOpacity>
                     </>
@@ -2085,17 +2225,26 @@ export default function Home() {
                               </TouchableOpacity>
 
                               {/* Like Button */}
-                              <TouchableOpacity
-                                style={[styles.likeButton, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}
-                                onPress={() => handleToggleLike(course.id)}
-                              >
-                                <Text style={[styles.likeHeart, { color: course.user_liked ? colors.primary : colors.textMuted }]}>
-                                  {course.user_liked ? 'Đã thích' : 'Thích'}
-                                </Text>
-                                <Text style={[styles.likeCount, { color: colors.textMuted }]}>
-                                  ({course.like_count || 0})
-                                </Text>
-                              </TouchableOpacity>
+                              {course.owner_id === user?.id ? (
+                                <View style={[styles.likeButton, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
+                                  <Text style={[styles.likeHeart, { color: colors.textMuted }]}>Thích</Text>
+                                  <Text style={[styles.likeCount, { color: colors.textMuted }]}>
+                                    ({course.like_count || 0})
+                                  </Text>
+                                </View>
+                              ) : (
+                                <TouchableOpacity
+                                  style={[styles.likeButton, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}
+                                  onPress={() => handleToggleLike(course.id)}
+                                >
+                                  <Text style={[styles.likeHeart, { color: course.user_liked ? colors.primary : colors.textMuted }]}>
+                                    {course.user_liked ? 'Đã thích' : 'Thích'}
+                                  </Text>
+                                  <Text style={[styles.likeCount, { color: colors.textMuted }]}>
+                                    ({course.like_count || 0})
+                                  </Text>
+                                </TouchableOpacity>
+                              )}
                             </View>
 
                             {course.description ? (
@@ -2217,11 +2366,6 @@ export default function Home() {
                 <Text style={[styles.priorityModalBadge, { color: darkMode ? '#f87171' : '#dc2626' }]}>
                   THÔNG BÁO TỪ QUẢN TRỊ VIÊN
                 </Text>
-                <View style={[styles.countdownBadge, { backgroundColor: darkMode ? 'rgba(239, 68, 68, 0.2)' : '#fee2e2' }]}>
-                  <Text style={[styles.countdownBadgeText, { color: darkMode ? '#fca5a5' : '#dc2626' }]}>
-                    Tự đóng sau {announcementCountdown}s
-                  </Text>
-                </View>
               </View>
 
               <Text style={[styles.priorityModalTitle, { color: colors.text }]}>{activeAnnouncement.title}</Text>
@@ -2233,7 +2377,9 @@ export default function Home() {
                 style={[styles.closePriorityBtn, { backgroundColor: colors.primary }]}
                 onPress={handleCloseAnnouncement}
               >
-                <Text style={styles.closePriorityBtnText}>Đã hiểu & Đóng thông báo</Text>
+                <Text style={styles.closePriorityBtnText}>
+                  Tự động đóng sau {announcementCountdown}s
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -2556,6 +2702,10 @@ export default function Home() {
               <View style={styles.filterModalPillsWrap}>
                 {[
                   ['newest', 'Mới nhất'],
+                  ['trending', 'Thịnh hành (Trending)'],
+                  ['hot_week', 'Hot tuần'],
+                  ['hot_month', 'Hot tháng'],
+                  ['hot_year', 'Hot năm'],
                   ['rating', 'Đánh giá cao nhất'],
                   ['likes', 'Yêu thích nhất'],
                   ['reviews', 'Nhiều nhận xét nhất'],
@@ -2590,9 +2740,9 @@ export default function Home() {
               <View style={styles.filterModalPillsWrap}>
                 {[
                   ['all', 'Tất cả sao'],
-                  ['4.5', 'Từ 4.5 ⭐ trở lên'],
-                  ['4.0', 'Từ 4.0 ⭐ trở lên'],
-                  ['3.0', 'Từ 3.0 ⭐ trở lên'],
+                  ['4.5', 'Từ 4.5 ★ trở lên'],
+                  ['4.0', 'Từ 4.0 ★ trở lên'],
+                  ['3.0', 'Từ 3.0 ★ trở lên'],
                 ].map(([starKey, starLabel]) => (
                   <TouchableOpacity
                     key={starKey}

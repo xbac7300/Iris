@@ -6,6 +6,8 @@ import { session } from './session';
 import { CourseEditor } from './course-editor';
 import { CourseCreator } from './course-creator';
 import { AdminPanel } from './admin-panel';
+import { InstructorStudio } from './instructor-studio';
+import { AiAssistant } from './ai-assistant';
 type Course = components['schemas']['CourseDto'];
 type Announcement = components['schemas']['AnnouncementDto'];
 export default function Home() {
@@ -22,6 +24,8 @@ export default function Home() {
   const [starFilter, setStarFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [adminView,setAdminView]=useState(false);
+  const [studioView, setStudioView] = useState(false);
+  const [assistantView, setAssistantView] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [announcementsQueue, setAnnouncementsQueue] = useState<Announcement[]>([]);
@@ -351,6 +355,8 @@ export default function Home() {
     localStorage.setItem('active_role_mode', nextMode);
     setSelected(null);
     setIsCreatingCourse(false);
+    setStudioView(false);
+    setAssistantView(false);
     setFilter('all');
     try {
       const { data } = await session.api.POST('/api/v1/auth/switch-role', {
@@ -407,7 +413,19 @@ export default function Home() {
       return matchesSearch && matchesStatus && matchesTag && matchesStar;
     })
     .sort((a, b) => {
-      if (sortBy === 'rating') {
+      if (sortBy === 'trending') {
+        const diff = (b.trending_score || 0) - (a.trending_score || 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'hot_week') {
+        const diff = (b.enrollments_week || 0) - (a.enrollments_week || 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'hot_month') {
+        const diff = (b.enrollments_month || 0) - (a.enrollments_month || 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'hot_year') {
+        const diff = (b.enrollments_year || 0) - (a.enrollments_year || 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'rating') {
         const diff = (b.avg_rating || 0) - (a.avg_rating || 0);
         if (diff !== 0) return diff;
       } else if (sortBy === 'likes') {
@@ -894,46 +912,70 @@ export default function Home() {
           {isStudent ? (
             <>
               <button
-                className={filter === 'all' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'all' && !selected && !isCreatingCourse && !assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAssistantView(false); setAdminView(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
                 <span>Tất cả khóa học</span>
               </button>
               <button
-                className={filter === 'enrolled' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('enrolled'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'enrolled' && !selected && !isCreatingCourse && !assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAssistantView(false); setAdminView(false); setFilter('enrolled'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
-                <span>Đang học</span>
+                <span>Khóa học đã đăng ký</span>
               </button>
               <button
-                className={filter === 'liked' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('liked'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'liked' && !selected && !isCreatingCourse && !assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAssistantView(false); setAdminView(false); setFilter('liked'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
                 <span>Yêu thích</span>
+              </button>
+              <button
+                className={assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAdminView(false); setStudioView(false); setAssistantView(true); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+              >
+                <span>Trợ lý AI</span>
               </button>
             </>
           ) : instructor ? (
             <>
               <button
-                className={filter === 'all' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'all' && !selected && !isCreatingCourse && !studioView && !assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setStudioView(false); setAssistantView(false); setAdminView(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
                 <span>Khóa học</span>
               </button>
               <button
-                className={filter === 'DRAFT' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('DRAFT'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'DRAFT' && !selected && !isCreatingCourse && !studioView && !assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setStudioView(false); setAssistantView(false); setAdminView(false); setFilter('DRAFT'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
                 <span>Bản nháp của tôi</span>
+              </button>
+              <button
+                className={studioView && !assistantView && !selected && !isCreatingCourse ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAdminView(false); setAssistantView(false); setStudioView(true); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+              >
+                <span>Phân tích Studio</span>
+              </button>
+              <button
+                className={assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAdminView(false); setStudioView(false); setAssistantView(true); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+              >
+                <span>Trợ lý AI</span>
               </button>
             </>
           ) : (
             <>
               <button
-                className={filter === 'all' && !selected && !isCreatingCourse ? 'nav-active' : ''}
-                onClick={() => { setSelected(null); setIsCreatingCourse(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+                className={filter === 'all' && !selected && !isCreatingCourse && !assistantView && !adminView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAssistantView(false); setAdminView(false); setFilter('all'); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
               >
                 <span>Tất cả khóa học</span>
+              </button>
+              <button
+                className={assistantView ? 'nav-active' : ''}
+                onClick={() => { setSelected(null); setIsCreatingCourse(false); setAdminView(false); setAssistantView(true); if (typeof window !== 'undefined' && window.innerWidth <= 900) setSidebarOpen(false); }}
+              >
+                <span>Trợ lý AI</span>
               </button>
             </>
           )}
@@ -979,27 +1021,16 @@ export default function Home() {
               <div className="announcement-modal-card">
                 <div className="announcement-modal-header">
                   <div>
-                    <span className="eyebrow" style={{ margin: 0, color: 'var(--accent-color)' }}>THÔNG BÁO TỪ QUẢN TRỊ VIÊN</span>
+                    <span className="eyebrow" style={{ margin: 0, color: 'var(--green)' }}>THÔNG BÁO TỪ QUẢN TRỊ VIÊN</span>
                     <h3 id="announcement-title" style={{ margin: '2px 0 0', fontSize: '18px', fontWeight: 700 }}>
                       {activeAnnouncement.title}
                     </h3>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {announcementsQueue.length > 1 && (
-                      <span className="badge" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: 600 }}>
-                        Thông báo 1 / {announcementsQueue.length}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      className="text-button"
-                      style={{ fontSize: '16px', lineHeight: 1, padding: '4px 8px', color: 'var(--text-muted)', cursor: 'pointer' }}
-                      onClick={() => void dismissActiveAnnouncement()}
-                      title="Đóng thông báo này"
-                    >
-                      ✕
-                    </button>
-                  </div>
+                  {announcementsQueue.length > 1 && (
+                    <span className="badge" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: 600 }}>
+                      Thông báo 1 / {announcementsQueue.length}
+                    </span>
+                  )}
                 </div>
 
                 <div className="announcement-modal-body">
@@ -1018,24 +1049,16 @@ export default function Home() {
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <button
-                      type="button"
-                      className="secondary"
-                      style={{ padding: '8px 16px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer' }}
-                      onClick={() => void dismissActiveAnnouncement()}
-                    >
-                      Đóng luôn
-                    </button>
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ padding: '8px 20px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer' }}
-                      onClick={() => void dismissActiveAnnouncement()}
-                    >
-                      {announcementsQueue.length > 1 ? `Đọc tiếp (${announcementCountdown}s)` : `Tự động đóng (${announcementCountdown}s)`}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="primary"
+                    style={{ padding: '8px 20px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer' }}
+                    onClick={() => void dismissActiveAnnouncement()}
+                  >
+                    {announcementsQueue.length > 1
+                      ? `Tiếp tục · Tự động đóng sau ${announcementCountdown}s`
+                      : `Tự động đóng sau ${announcementCountdown}s`}
+                  </button>
                 </div>
 
                 <div className="announcement-progress-bar" style={{ width: `${(announcementCountdown / 10) * 100}%` }} />
@@ -1043,21 +1066,58 @@ export default function Home() {
             </div>
           )}
           {user?.roles.includes('ADMIN') && (
-            <button
-              className="secondary"
-              onClick={() => {
-                setAdminView(v => {
-                  const next = !v;
-                  if (!next) void loadCourses();
-                  return next;
-                });
-              }}
-            >
-              {adminView ? 'Mở thư viện khóa học' : 'Quản lý tài khoản và vận hành'}
-            </button>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <button
+                className="secondary"
+                onClick={() => {
+                  setAssistantView(false);
+                  setStudioView(false);
+                  setAdminView(v => {
+                    const next = !v;
+                    if (!next) void loadCourses();
+                    return next;
+                  });
+                }}
+              >
+                {adminView ? 'Mở thư viện khóa học' : 'Quản lý tài khoản và vận hành'}
+              </button>
+              <button
+                className={assistantView && adminView ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setSelected(null);
+                  setIsCreatingCourse(false);
+                  setStudioView(false);
+                  setAdminView(false);
+                  setAssistantView(v => !v);
+                }}
+              >
+                {assistantView ? 'Đóng Trợ lý AI' : 'Trợ lý AI (Quản trị / Cá nhân)'}
+              </button>
+            </div>
           )}
           {message && <p role="alert" className="notice">{message}</p>}
-          {adminView&&user.roles.includes('ADMIN') ? <AdminPanel/> : isCreatingCourse ? (
+          {assistantView ? (
+            <AiAssistant
+              roleMode={user.roles.includes('ADMIN') && !instructor ? 'ADMIN' : instructor ? 'INSTRUCTOR' : 'STUDENT'}
+              courses={instructor ? roleCourses : courses}
+              onOpenCourseById={cid => {
+                const found = courses.find(c => c.id === cid);
+                if (found) {
+                  setAssistantView(false);
+                  setSelected(found);
+                }
+              }}
+              onCoursesChanged={() => void loadCourses()}
+            />
+          ) : studioView && instructor ? (
+            <InstructorStudio
+              courses={roleCourses}
+              onOpenCourse={c => {
+                setStudioView(false);
+                setSelected(c);
+              }}
+            />
+          ) : adminView&&user.roles.includes('ADMIN') ? <AdminPanel/> : isCreatingCourse ? (
             <CourseCreator
               onBack={() => setIsCreatingCourse(false)}
               onCreated={(newCourse) => {
@@ -1120,6 +1180,10 @@ export default function Home() {
                   title="Sắp xếp danh sách"
                 >
                   <option value="newest">Mới nhất</option>
+                  <option value="trending">Thịnh hành (Trending)</option>
+                  <option value="hot_week">Hot tuần</option>
+                  <option value="hot_month">Hot tháng</option>
+                  <option value="hot_year">Hot năm</option>
                   <option value="rating">Đánh giá cao nhất</option>
                   <option value="likes">Yêu thích nhất</option>
                   <option value="reviews">Nhiều nhận xét nhất</option>
@@ -1128,8 +1192,8 @@ export default function Home() {
               </div>
             </div>
             <div className="filters" style={{ margin: 0 }}>
-              {isStudent && !user.roles.includes('ADMIN') ? (
-                [['all', 'Tất cả'], ['enrolled', 'Đang học'], ['liked', 'Yêu thích']].map(([value, label]) => (
+              {isStudent ? (
+                [['all', 'Tất cả'], ['enrolled', 'Khóa học đã đăng ký'], ['liked', 'Yêu thích']].map(([value, label]) => (
                   <button key={value} aria-pressed={filter === value} className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>
                     {label}
                   </button>
@@ -1207,23 +1271,32 @@ export default function Home() {
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '12px' }}>
                         <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }} title={`Đánh giá trung bình: ${course.avg_rating || 0}/5 (${course.review_count || 0} nhận xét)`}>
                           <span style={{ color: '#f59e0b', letterSpacing: '1px' }}>
-                            {'★'.repeat(Math.round(course.avg_rating || 5))}
+                            {'★'.repeat(Math.round(course.avg_rating || 0))}
                             <span style={{ color: 'var(--border-color)' }}>
-                              {'★'.repeat(5 - Math.min(5, Math.round(course.avg_rating || 5)))}
+                              {'★'.repeat(5 - Math.min(5, Math.round(course.avg_rating || 0)))}
                             </span>
                           </span>
                           <small style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({course.review_count || 0})</small>
                         </span>
                         {(isStudent || !user.roles.includes('ADMIN')) && (
-                          <button
-                            type="button"
-                            onClick={(e) => void toggleLike(course.id, e)}
-                            className="secondary"
-                            style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '11px', cursor: 'pointer' }}
-                            title={course.user_liked ? 'Bỏ thích khóa học' : 'Yêu thích khóa học'}
-                          >
-                            <span>{course.user_liked ? 'Đã thích' : 'Thích'}</span> <strong>{course.like_count || 0}</strong>
-                          </button>
+                          course.owner_id === user.id ? (
+                            <span
+                              style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '11px', background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', color: 'var(--text-muted)' }}
+                              title="Chủ khóa học không thể tự yêu thích khóa học của chính mình"
+                            >
+                              <span>Thích</span> <strong>{course.like_count || 0}</strong>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => void toggleLike(course.id, e)}
+                              className="secondary"
+                              style={{ padding: '3px 8px', borderRadius: '12px', fontSize: '11px', cursor: 'pointer' }}
+                              title={course.user_liked ? 'Bỏ thích khóa học' : 'Yêu thích khóa học'}
+                            >
+                              <span>{course.user_liked ? 'Đã thích' : 'Thích'}</span> <strong>{course.like_count || 0}</strong>
+                            </button>
+                          )
                         )}
                       </div>
                     </div>

@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, AuthRequest } from '../auth/auth.guard';
 import { LearningService } from './learning.service';
-import { AnalyticsDto, AttemptDetailDto, AttemptDto, CourseProgressDto, GradeAttemptDto, PlaybackSessionDto, QuizDto, QuizInputDto, QuizSubmissionSummaryDto, SubmitDto, WatchBatchDto, WatchResultDto } from './dto';
+import { AnalyticsDto, AttemptDetailDto, AttemptDto, CourseProgressDto, GradeAttemptDto, InstructorStudioAnalyticsDto, PlaybackSessionDto, QuizDto, QuizInputDto, QuizSubmissionSummaryDto, SubmitDto, WatchBatchDto, WatchResultDto } from './dto';
 @Controller() @ApiBearerAuth() @ApiTags('assessment') @UseGuards(AuthGuard)
 export class LearningController {
   constructor(private readonly service:LearningService){}
@@ -48,4 +48,8 @@ export class LearningController {
   progress(@Param('id',new ParseUUIDPipe()) id:string,@Req() r:AuthRequest){return this.service.progress(id,r.principal);}
   @Get('courses/:id/analytics') @ApiOkResponse({type:AnalyticsDto})
   analytics(@Param('id',new ParseUUIDPipe()) id:string,@Req() r:AuthRequest){return this.service.analytics(id,r.principal);}
+  @Get('instructor/analytics/studio') @ApiOkResponse({type:InstructorStudioAnalyticsDto})
+  studio(@Query('days') days:string|undefined,@Query('course_id') courseId:string|undefined,@Req() r:AuthRequest){
+    return this.service.instructorStudioAnalytics(days?Number(days):undefined,courseId||undefined,r.principal);
+  }
 }

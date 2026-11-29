@@ -13,6 +13,7 @@ import { SubmissionGrading1790800000000 } from './migrations/1790800000000-submi
 import { CourseComplaints1790900000000 } from './migrations/1790900000000-course-complaints';
 import { LockedCoursesAndQuizTimeLimit1791000000000 } from './migrations/1791000000000-locked-courses-and-quiz-time-limit';
 import { CourseVisibilityAndAccessMode1791100000000 } from './migrations/1791100000000-course-visibility-and-access-mode';
+import { AssistantHistory1791200000000 } from './migrations/1791200000000-assistant-history';
 
 export function createDataSource(url: string): DataSource {
   return new DataSource({
@@ -31,6 +32,7 @@ export function createDataSource(url: string): DataSource {
       CourseComplaints1790900000000,
       LockedCoursesAndQuizTimeLimit1791000000000,
       CourseVisibilityAndAccessMode1791100000000,
+      AssistantHistory1791200000000,
     ], migrationsTransactionMode: 'all',
     extra: { max: 10, connectionTimeoutMillis: 5000, statement_timeout: 10000 },
   });

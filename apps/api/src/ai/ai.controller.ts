@@ -20,6 +20,8 @@ export class AiController {
   retry(@Param('id',new ParseUUIDPipe()) id:string,@Req() r:AuthRequest){return this.ai.retry(id,r.principal);}
   @Get('lessons/:id/summary') @ApiOkResponse({type:SummaryDto})
   summary(@Param('id',new ParseUUIDPipe()) id:string,@Req() r:AuthRequest){return this.ai.summary(id,r.principal);}
+  @Post('lessons/:id/summary/generate') @ApiCreatedResponse({type:SummaryDto})
+  generateSummary(@Param('id',new ParseUUIDPipe()) id:string,@Req() r:AuthRequest){return this.ai.generateSummary(id,r.principal);}
   @Post('lessons/:id/chat') @ApiCreatedResponse({type:ChatDto})
   chat(@Param('id',new ParseUUIDPipe()) id:string,@Body() input:ChatInputDto,@Req() r:AuthRequest){return this.ai.chat(id,input,r.principal);}
   @Get('me/conversations') @ApiOkResponse({type:[ChatDto]})

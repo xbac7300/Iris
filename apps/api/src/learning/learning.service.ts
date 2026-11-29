@@ -24,7 +24,6 @@ export class LearningService {
       const [c] = await tx.query('SELECT * FROM courses WHERE id=$1 AND owner_id=$2 FOR UPDATE', [course, p.id]);
       if (!c) throw new NotFoundException('Không tìm thấy khóa thuộc quyền quản lý.');
       if (c.is_locked) throw new ForbiddenException('Khóa học này đang bị Quản trị viên khóa. Không thể tạo bài kiểm tra.');
-      if (c.structure_locked_at) throw new ConflictException('Cấu trúc khóa học đã đóng băng sau khi có học viên đăng ký.');
 
       if (input.module_id) {
         const [m] = await tx.query('SELECT id FROM modules WHERE id=$1 AND course_id=$2', [input.module_id, course]);
@@ -322,5 +321,206 @@ export class LearningService {
     const [stats]=await this.db.query(`SELECT count(*)::int submitted,avg(best)::float8 average_best_score FROM(SELECT a.user_id,max(100.0*a.correct_count/a.question_count) best FROM attempts a JOIN quiz_versions q ON q.id=a.quiz_id JOIN enrollments e ON e.user_id=a.user_id AND e.course_id=q.course_id AND e.revoked_at IS NULL WHERE q.course_id=$1 AND a.status='SUBMITTED' GROUP BY a.user_id) scores`,[course]);
     let completed=0;for(const row of enrolled){const result=await this.progress(course,{...p,id:row.user_id,roles:['STUDENT']});if(result.complete)completed++;}
     return {cohort:'Toàn bộ học viên còn quyền học; mọi thời điểm. Điểm: điểm tốt nhất mỗi người trên các bài đã nộp.',enrolled:enrolled.length,completed,submitted:stats.submitted,not_submitted:enrolled.length-stats.submitted,average_best_score:stats.average_best_score,measured_at:new Date().toISOString()};
+  }
+
+  /** Phân tích chuyên sâu kiểu YouTube Studio cho giảng viên (khóa học & từng bài giảng). */
+  async instructorStudioAnalytics(daysRaw: number | undefined, courseId: string | undefined, p: Principal) {
+    if (!p.roles.includes('INSTRUCTOR') && !p.roles.includes('ADMIN')) {
+      throw new ForbiddenException('Chỉ giảng viên mới có quyền xem phân tích Studio.');
+    }
+    const days = [7, 14, 30, 90, 365].includes(Number(daysRaw)) ? Number(daysRaw) : 30;
+    const isAdminAll = p.roles.includes('ADMIN') && Boolean(courseId);
+
+    const courses = await this.db.query(
+      `SELECT c.id, c.title, c.status,
+              COALESCE(ROUND(AVG(f.rating)::numeric, 1), 0)::float AS avg_rating,
+              COUNT(DISTINCT lk.user_id)::int AS like_count
+       FROM courses c
+       LEFT JOIN course_feedback f ON f.course_id = c.id
+       LEFT JOIN course_likes lk ON lk.course_id = c.id
+       WHERE ($1::boolean OR c.owner_id = $2)
+         AND ($3::uuid IS NULL OR c.id = $3::uuid)
+       GROUP BY c.id
+       ORDER BY c.created_at DESC`,
+      [isAdminAll, p.id, courseId ?? null]
+    );
+
+    const courseIds = courses.map((c: { id: string }) => c.id);
+    if (!courseIds.length) {
+      return {
+        days,
+        overview: {
+          total_courses: 0,
+          total_enrollments: 0,
+          new_enrollments: 0,
+          total_watch_hours: 0,
+          avg_completion_rate: 0,
+          avg_quiz_score: null,
+          avg_rating: 0,
+          total_likes: 0,
+        },
+        daily_series: [],
+        courses_breakdown: [],
+        lessons_breakdown: [],
+      };
+    }
+
+    const [enrollSummary] = await this.db.query(
+      `SELECT COUNT(*)::int AS total_enrollments,
+              COUNT(*) FILTER (WHERE created_at >= now() - make_interval(days => $2))::int AS new_enrollments
+       FROM enrollments
+       WHERE course_id = ANY($1::uuid[]) AND revoked_at IS NULL`,
+      [courseIds, days]
+    );
+
+    const [quizSummary] = await this.db.query(
+      `SELECT AVG(best)::float8 AS avg_quiz_score
+       FROM (
+         SELECT a.user_id, a.quiz_id, MAX(COALESCE(a.score, 100.0 * a.correct_count / NULLIF(a.question_count, 0))) AS best
+         FROM attempts a
+         JOIN quiz_versions q ON q.id = a.quiz_id
+         WHERE q.course_id = ANY($1::uuid[]) AND a.status = 'SUBMITTED'
+         GROUP BY a.user_id, a.quiz_id
+       ) s`,
+      [courseIds]
+    );
+
+    const lessonRows = await this.db.query(
+      `SELECT l.id AS lesson_id, l.title AS lesson_title, c.id AS course_id, c.title AS course_title,
+              COALESCE(a.duration_sec, 0)::float AS duration_sec,
+              COUNT(DISTINCT lp.user_id)::int AS viewers,
+              COUNT(DISTINCT CASE WHEN a.duration_sec > 0 AND lp.watched_sec / a.duration_sec >= 0.9 THEN lp.user_id END)::int AS completed_count,
+              COALESCE(AVG(lp.watched_sec), 0)::float AS avg_watched_sec,
+              COALESCE(SUM(lp.watched_sec), 0)::float AS total_watched_sec
+       FROM lessons l
+       JOIN modules m ON m.id = l.module_id
+       JOIN courses c ON c.id = m.course_id
+       LEFT JOIN media_assets a ON a.id = l.active_media_id
+       LEFT JOIN lesson_progress lp ON lp.media_id = l.active_media_id
+       WHERE c.id = ANY($1::uuid[])
+       GROUP BY l.id, l.title, c.id, c.title, a.duration_sec, m.position, l.position
+       ORDER BY viewers DESC, m.position, l.position`,
+      [courseIds]
+    );
+
+    const lessons_breakdown = lessonRows.map((row: Record<string, unknown>) => {
+      const viewers = Number(row.viewers || 0);
+      const completedCount = Number(row.completed_count || 0);
+      const durationSec = Number(row.duration_sec || 0);
+      const avgWatchedSec = Number(row.avg_watched_sec || 0);
+      const completionRate = viewers > 0 ? Math.round((completedCount / viewers) * 100) : 0;
+      const retentionRate = durationSec > 0 ? Math.min(100, Math.round((avgWatchedSec / durationSec) * 100)) : 0;
+      return {
+        lesson_id: String(row.lesson_id),
+        lesson_title: String(row.lesson_title),
+        course_id: String(row.course_id),
+        course_title: String(row.course_title),
+        viewers,
+        completed_count: completedCount,
+        completion_rate: completionRate,
+        avg_watched_sec: Math.round(avgWatchedSec),
+        duration_sec: Math.round(durationSec),
+        retention_rate: retentionRate,
+      };
+    });
+
+    const courses_breakdown = [];
+    let sumCompletionRate = 0;
+    let totalWatchSecAll = 0;
+    let totalLikes = 0;
+    let ratingSum = 0;
+    let ratedCount = 0;
+
+    for (const c of courses) {
+      const enrolledRows = await this.db.query('SELECT user_id FROM enrollments WHERE course_id=$1 AND revoked_at IS NULL', [c.id]);
+      let completedCount = 0;
+      for (const er of enrolledRows) {
+        const prog = await this.progress(c.id, { ...p, id: er.user_id, roles: ['STUDENT'] });
+        if (prog.complete) completedCount++;
+      }
+      const watchSecCourse = lessonRows
+        .filter((l: { course_id: string }) => l.course_id === c.id)
+        .reduce((acc: number, l: { total_watched_sec: number }) => acc + Number(l.total_watched_sec || 0), 0);
+      totalWatchSecAll += watchSecCourse;
+      const enrolled = enrolledRows.length;
+      const completionRate = enrolled > 0 ? Math.round((completedCount / enrolled) * 100) : 0;
+      sumCompletionRate += completionRate;
+      const avgRating = Number(c.avg_rating || 0);
+      if (avgRating > 0) {
+        ratingSum += avgRating;
+        ratedCount++;
+      }
+      totalLikes += Number(c.like_count || 0);
+      courses_breakdown.push({
+        course_id: String(c.id),
+        title: String(c.title),
+        status: String(c.status),
+        enrolled,
+        completed: completedCount,
+        completion_rate: completionRate,
+        avg_rating: avgRating,
+        like_count: Number(c.like_count || 0),
+        watch_hours: Number((watchSecCourse / 3600).toFixed(2)),
+      });
+    }
+
+    const seriesPoints = Math.min(days, 30);
+    const dailyRows = await this.db.query(
+      `WITH dates AS (
+         SELECT generate_series(
+           (now() AT TIME ZONE 'UTC')::date - ($2::int - 1),
+           (now() AT TIME ZONE 'UTC')::date,
+           interval '1 day'
+         )::date AS d
+       ),
+       enr AS (
+         SELECT (created_at AT TIME ZONE 'UTC')::date AS d, COUNT(*)::int AS cnt
+         FROM enrollments
+         WHERE course_id = ANY($1::uuid[]) AND revoked_at IS NULL
+           AND created_at >= (now() AT TIME ZONE 'UTC')::date - ($2::int - 1)
+         GROUP BY 1
+       ),
+       wev AS (
+         SELECT (w.created_at AT TIME ZONE 'UTC')::date AS d, COALESCE(SUM(w.end_sec - w.start_sec), 0)::float / 60.0 AS mins
+         FROM watch_events w
+         JOIN media_assets a ON a.id = w.media_id
+         JOIN lessons l ON l.id = a.lesson_id
+         JOIN modules m ON m.id = l.module_id
+         WHERE m.course_id = ANY($1::uuid[])
+           AND w.created_at >= (now() AT TIME ZONE 'UTC')::date - ($2::int - 1)
+         GROUP BY 1
+       )
+       SELECT to_char(dates.d, 'DD/MM') AS date,
+              COALESCE(enr.cnt, 0)::int AS enrollments,
+              ROUND(COALESCE(wev.mins, 0)::numeric, 1)::float AS watch_minutes
+       FROM dates
+       LEFT JOIN enr ON enr.d = dates.d
+       LEFT JOIN wev ON wev.d = dates.d
+       ORDER BY dates.d ASC`,
+      [courseIds, seriesPoints]
+    );
+
+    return {
+      days,
+      overview: {
+        total_courses: courses.length,
+        total_enrollments: Number(enrollSummary?.total_enrollments || 0),
+        new_enrollments: Number(enrollSummary?.new_enrollments || 0),
+        total_watch_hours: Number((totalWatchSecAll / 3600).toFixed(2)),
+        avg_completion_rate: courses_breakdown.length ? Math.round(sumCompletionRate / courses_breakdown.length) : 0,
+        avg_quiz_score: quizSummary?.avg_quiz_score !== null && quizSummary?.avg_quiz_score !== undefined
+          ? Number(Number(quizSummary.avg_quiz_score).toFixed(1))
+          : null,
+        avg_rating: ratedCount ? Number((ratingSum / ratedCount).toFixed(1)) : 0,
+        total_likes: totalLikes,
+      },
+      daily_series: dailyRows.map((r: Record<string, unknown>) => ({
+        date: String(r.date),
+        enrollments: Number(r.enrollments || 0),
+        watch_minutes: Number(r.watch_minutes || 0),
+      })),
+      courses_breakdown,
+      lessons_breakdown,
+    };
   }
 }

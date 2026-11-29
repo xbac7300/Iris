@@ -82,7 +82,8 @@ export default function CourseScreen() {
   const [message, setMessage] = useState('');
   const [enrolling, setEnrolling] = useState(false);
 
-  const isOwner = Boolean(session?.user && course && session.user.id === course.owner_id && getActiveRoleMode() === 'INSTRUCTOR');
+  const isCourseOwner = Boolean(session?.user && course && session.user.id === course.owner_id);
+  const isOwner = Boolean(isCourseOwner && getActiveRoleMode() === 'INSTRUCTOR');
   const isAdmin = Boolean(session?.user?.roles?.includes('ADMIN'));
   const isCourseLockedForUser = Boolean(course?.is_locked && !isAdmin);
 
@@ -332,14 +333,22 @@ export default function CourseScreen() {
           )}
 
           {course && (
-            <TouchableOpacity
-              style={[styles.likeHeaderBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={handleToggleLike}
-            >
-              <Text style={[styles.likeCountText, { color: course.user_liked ? colors.primary : colors.text }]}>
-                {course.user_liked ? 'Đã thích' : 'Thích'} ({course.like_count || 0})
-              </Text>
-            </TouchableOpacity>
+            isCourseOwner ? (
+              <View style={[styles.likeHeaderBtn, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
+                <Text style={[styles.likeCountText, { color: colors.textMuted }]}>
+                  Thích ({course.like_count || 0})
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.likeHeaderBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+                onPress={handleToggleLike}
+              >
+                <Text style={[styles.likeCountText, { color: course.user_liked ? colors.primary : colors.text }]}>
+                  {course.user_liked ? 'Đã thích' : 'Thích'} ({course.like_count || 0})
+                </Text>
+              </TouchableOpacity>
+            )
           )}
         </View>
       </View>
@@ -1075,8 +1084,9 @@ export default function CourseScreen() {
                     </Text>
                     <NativeReviewsAndComplaints
                       courseId={course.id}
-                      isEnrolled={canRead || isOwner}
-                      isOwner={Boolean(isOwner)}
+                      isEnrolled={Boolean(course.user_enrolled)}
+                      isOwner={isCourseOwner}
+                      onChanged={() => void loadCourseData()}
                     />
                   </View>
                 </View>

@@ -31,6 +31,63 @@ export class UsageDto {
   @ApiProperty() pending_media_jobs!: number;
 }
 
+export class AdminKpisDto {
+  @ApiProperty() total_users!: number;
+  @ApiProperty() new_users!: number;
+  @ApiProperty() active_users!: number;
+  @ApiProperty() total_courses!: number;
+  @ApiProperty() published_courses!: number;
+  @ApiProperty() draft_courses!: number;
+  @ApiProperty() locked_courses!: number;
+  @ApiProperty() total_enrollments!: number;
+  @ApiProperty() new_enrollments!: number;
+  @ApiProperty() total_ai_chats!: number;
+  @ApiProperty() ai_chats_period!: number;
+  @ApiProperty() pending_complaints!: number;
+  @ApiProperty() total_watch_hours!: number;
+}
+export class AdminRoleBreakdownDto {
+  @ApiProperty() student!: number;
+  @ApiProperty() instructor!: number;
+  @ApiProperty() admin!: number;
+}
+export class AdminPlatformSplitDto {
+  @ApiProperty() web_users!: number;
+  @ApiProperty() mobile_users!: number;
+  @ApiProperty() web_sessions!: number;
+  @ApiProperty() mobile_sessions!: number;
+}
+export class AdminDailyGrowthDto {
+  @ApiProperty() date!: string;
+  @ApiProperty() new_users!: number;
+  @ApiProperty() new_enrollments!: number;
+  @ApiProperty() ai_chats!: number;
+}
+export class AdminTopCourseDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() enrolled!: number;
+  @ApiProperty() avg_rating!: number;
+  @ApiProperty() like_count!: number;
+  @ApiProperty() status!: string;
+}
+export class AdminRecentAuditDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() actor_name!: string;
+  @ApiProperty() action!: string;
+  @ApiProperty() resource_id!: string;
+  @ApiProperty() created_at!: string;
+}
+export class AdminAnalyticsOverviewDto {
+  @ApiProperty() days!: number;
+  @ApiProperty({ type: AdminKpisDto }) kpis!: AdminKpisDto;
+  @ApiProperty({ type: AdminRoleBreakdownDto }) users_by_role!: AdminRoleBreakdownDto;
+  @ApiProperty({ type: AdminPlatformSplitDto }) platform_split!: AdminPlatformSplitDto;
+  @ApiProperty({ type: [AdminDailyGrowthDto] }) daily_growth!: AdminDailyGrowthDto[];
+  @ApiProperty({ type: [AdminTopCourseDto] }) top_courses!: AdminTopCourseDto[];
+  @ApiProperty({ type: [AdminRecentAuditDto] }) recent_audits!: AdminRecentAuditDto[];
+}
+
 export class SetDisabledDto {
   @ApiProperty() @IsBoolean() disabled!: boolean;
   @ApiPropertyOptional() @IsOptional() @IsInt() days?: number;
@@ -164,6 +221,147 @@ export class AdminController implements OnModuleInit {
               (SELECT count(*)::int FROM jobs WHERE status IN ('RUNNING','PENDING')) pending_media_jobs`
     );
     return result;
+  }
+
+  @Get('analytics/overview')
+  @ApiOkResponse({ type: AdminAnalyticsOverviewDto })
+  async analyticsOverview(@Query('days') daysRaw: string | undefined, @Req() request: AuthRequest): Promise<AdminAnalyticsOverviewDto> {
+    if (!request.principal.roles.includes('ADMIN')) throw new ForbiddenException('Cần quyền quản trị.');
+    const days = [7, 14, 30, 90, 365].includes(Number(daysRaw)) ? Number(daysRaw) : 30;
+    const [kpiRow] = await this.db.query(
+      `SELECT
+        (SELECT count(*)::int FROM users) AS total_users,
+        (SELECT count(*)::int FROM users WHERE created_at >= now() - make_interval(days => $1)) AS new_users,
+        (SELECT count(DISTINCT user_id)::int FROM sessions WHERE revoked_at IS NULL AND expires_at > now()) AS active_users,
+        (SELECT count(*)::int FROM courses) AS total_courses,
+        (SELECT count(*)::int FROM courses WHERE status='PUBLISHED' AND is_locked=false) AS published_courses,
+        (SELECT count(*)::int FROM courses WHERE status='DRAFT') AS draft_courses,
+        (SELECT count(*)::int FROM courses WHERE is_locked=true) AS locked_courses,
+        (SELECT count(*)::int FROM enrollments WHERE revoked_at IS NULL) AS total_enrollments,
+        (SELECT count(*)::int FROM enrollments WHERE revoked_at IS NULL AND created_at >= now() - make_interval(days => $1)) AS new_enrollments,
+        (SELECT count(*)::int FROM ai_usage WHERE status='COMPLETE') AS total_ai_chats,
+        (SELECT count(*)::int FROM ai_usage WHERE status='COMPLETE' AND created_at >= now() - make_interval(days => $1)) AS ai_chats_period,
+        (SELECT count(*)::int FROM course_complaints WHERE status='PENDING') AS pending_complaints,
+        ROUND((SELECT COALESCE(SUM(watched_sec), 0) / 3600.0 FROM lesson_progress)::numeric, 2)::float AS total_watch_hours`,
+      [days]
+    );
+    const [roleRow] = await this.db.query(
+      `SELECT
+        COUNT(*) FILTER (WHERE role='STUDENT')::int AS student,
+        COUNT(*) FILTER (WHERE role='INSTRUCTOR')::int AS instructor,
+        COUNT(*) FILTER (WHERE role='ADMIN')::int AS admin
+       FROM user_roles`
+    );
+    const [platRow] = await this.db.query(
+      `SELECT
+        COUNT(DISTINCT user_id) FILTER (WHERE client_type='web')::int AS web_users,
+        COUNT(DISTINCT user_id) FILTER (WHERE client_type='mobile')::int AS mobile_users,
+        COUNT(*) FILTER (WHERE client_type='web')::int AS web_sessions,
+        COUNT(*) FILTER (WHERE client_type='mobile')::int AS mobile_sessions
+       FROM sessions`
+    );
+    const seriesPoints = Math.min(days, 30);
+    const dailyRows = await this.db.query(
+      `WITH dates AS (
+         SELECT generate_series(
+           (now() AT TIME ZONE 'UTC')::date - ($1::int - 1),
+           (now() AT TIME ZONE 'UTC')::date,
+           interval '1 day'
+         )::date AS d
+       ),
+       u AS (
+         SELECT (created_at AT TIME ZONE 'UTC')::date AS d, COUNT(*)::int AS cnt
+         FROM users WHERE created_at >= (now() AT TIME ZONE 'UTC')::date - ($1::int - 1) GROUP BY 1
+       ),
+       e AS (
+         SELECT (created_at AT TIME ZONE 'UTC')::date AS d, COUNT(*)::int AS cnt
+         FROM enrollments WHERE revoked_at IS NULL AND created_at >= (now() AT TIME ZONE 'UTC')::date - ($1::int - 1) GROUP BY 1
+       ),
+       ai AS (
+         SELECT (created_at AT TIME ZONE 'UTC')::date AS d, COUNT(*)::int AS cnt
+         FROM ai_usage WHERE status='COMPLETE' AND created_at >= (now() AT TIME ZONE 'UTC')::date - ($1::int - 1) GROUP BY 1
+       )
+       SELECT to_char(dates.d, 'DD/MM') AS date,
+              COALESCE(u.cnt, 0)::int AS new_users,
+              COALESCE(e.cnt, 0)::int AS new_enrollments,
+              COALESCE(ai.cnt, 0)::int AS ai_chats
+       FROM dates
+       LEFT JOIN u ON u.d = dates.d
+       LEFT JOIN e ON e.d = dates.d
+       LEFT JOIN ai ON ai.d = dates.d
+       ORDER BY dates.d ASC`,
+      [seriesPoints]
+    );
+    const topCourses = await this.db.query(
+      `SELECT c.id, c.title, c.status,
+              COUNT(DISTINCT e.user_id) FILTER (WHERE e.revoked_at IS NULL)::int AS enrolled,
+              COALESCE(ROUND(AVG(f.rating)::numeric, 1), 0)::float AS avg_rating,
+              COUNT(DISTINCT lk.user_id)::int AS like_count
+       FROM courses c
+       LEFT JOIN enrollments e ON e.course_id = c.id
+       LEFT JOIN course_feedback f ON f.course_id = c.id
+       LEFT JOIN course_likes lk ON lk.course_id = c.id
+       GROUP BY c.id
+       ORDER BY enrolled DESC, like_count DESC
+       LIMIT 5`
+    );
+    const recentAudits = await this.db.query(
+      `SELECT al.id, COALESCE(u.display_name, u.email, 'Hệ thống') AS actor_name, al.action, al.resource_id, al.created_at
+       FROM audit_logs al
+       LEFT JOIN users u ON u.id = al.actor_id
+       ORDER BY al.created_at DESC
+       LIMIT 10`
+    );
+    return {
+      days,
+      kpis: {
+        total_users: Number(kpiRow?.total_users || 0),
+        new_users: Number(kpiRow?.new_users || 0),
+        active_users: Number(kpiRow?.active_users || 0),
+        total_courses: Number(kpiRow?.total_courses || 0),
+        published_courses: Number(kpiRow?.published_courses || 0),
+        draft_courses: Number(kpiRow?.draft_courses || 0),
+        locked_courses: Number(kpiRow?.locked_courses || 0),
+        total_enrollments: Number(kpiRow?.total_enrollments || 0),
+        new_enrollments: Number(kpiRow?.new_enrollments || 0),
+        total_ai_chats: Number(kpiRow?.total_ai_chats || 0),
+        ai_chats_period: Number(kpiRow?.ai_chats_period || 0),
+        pending_complaints: Number(kpiRow?.pending_complaints || 0),
+        total_watch_hours: Number(kpiRow?.total_watch_hours || 0),
+      },
+      users_by_role: {
+        student: Number(roleRow?.student || 0),
+        instructor: Number(roleRow?.instructor || 0),
+        admin: Number(roleRow?.admin || 0),
+      },
+      platform_split: {
+        web_users: Number(platRow?.web_users || 0),
+        mobile_users: Number(platRow?.mobile_users || 0),
+        web_sessions: Number(platRow?.web_sessions || 0),
+        mobile_sessions: Number(platRow?.mobile_sessions || 0),
+      },
+      daily_growth: dailyRows.map((r: Record<string, unknown>) => ({
+        date: String(r.date),
+        new_users: Number(r.new_users || 0),
+        new_enrollments: Number(r.new_enrollments || 0),
+        ai_chats: Number(r.ai_chats || 0),
+      })),
+      top_courses: topCourses.map((c: Record<string, unknown>) => ({
+        id: String(c.id),
+        title: String(c.title),
+        status: String(c.status),
+        enrolled: Number(c.enrolled || 0),
+        avg_rating: Number(c.avg_rating || 0),
+        like_count: Number(c.like_count || 0),
+      })),
+      recent_audits: recentAudits.map((a: Record<string, unknown>) => ({
+        id: String(a.id),
+        actor_name: String(a.actor_name),
+        action: String(a.action),
+        resource_id: String(a.resource_id),
+        created_at: new Date(String(a.created_at)).toISOString(),
+      })),
+    };
   }
 
   @Post('users/:id/roles')
