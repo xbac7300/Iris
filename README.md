@@ -173,7 +173,7 @@ Lệnh `pnpm.cmd db:seed` tạo tối đa **3 tài khoản mặc định** tươ
 
 ### 5.2. Các bước khởi tạo từ đầu
 
-#### Bước 1: Cài đặt dependencies Node.js và Python ASR
+#### Bước 1: Cài đặt dependencies Node.js, Python ASR & tải model Whisper
 Tại thư mục gốc dự án:
 ```powershell
 pnpm.cmd install
@@ -181,13 +181,27 @@ pnpm.cmd install
 # Tạo môi trường ảo Python cho ASR/probe (chạy 1 lần)
 python -m venv services/asr/.venv
 services/asr/.venv/Scripts/python.exe -m pip install -r services/asr/requirements.lock
+
+# Tải sẵn model nhận dạng giọng nói faster-whisper-small vào .local/models/ (bỏ qua nếu chỉ nhập phụ đề .srt/.vtt thủ công)
+services/asr/.venv/Scripts/python.exe -c "from faster_whisper import download_model; download_model('small', output_dir='.local/models/faster-whisper-small')"
 ```
+> Trên macOS/Linux, thay `services/asr/.venv/Scripts/python.exe` bằng `services/asr/.venv/bin/python`.
 
 #### Bước 2: Khởi tạo `.env` và cấu hình S3 cục bộ
 ```powershell
 node scripts/init-local.mjs
 ```
-Lệnh này tự sinh file `.env` và `.local/s3.json` với mật khẩu/key ngẫu nhiên riêng cho máy của bạn. Nếu muốn đặt mật khẩu dễ nhớ cho 3 tài khoản seed (tối thiểu 12 ký tự), hãy mở `.env` và cập nhật `SEED_PASSWORD`, đồng thời cấu hình thêm các biến AI nếu cần.
+Lệnh này tự sinh file `.env` và `.local/s3.json` với mật khẩu/key ngẫu nhiên riêng cho máy của bạn. Để bật ngay **Trợ lý AI, RAG/tóm tắt bài giảng và tự động tạo phụ đề Whisper** (và đặt mật khẩu dễ nhớ tối thiểu 12 ký tự cho 3 tài khoản seed nếu muốn), hãy mở `.env` cập nhật `SEED_PASSWORD` và thêm các dòng sau vào cuối file:
+```env
+AI_ENABLED=true
+AI_PROVIDER=auto
+AGY_MODEL_ID=gemini-3.8-flash-low
+# Nếu không cài Antigravity CLI (agy), bỏ dấu # và điền API key Gemini của bạn:
+# GEMINI_API_KEY=AIza...
+# GEMINI_MODEL_ID=gemini-2.5-flash
+ASR_MODEL_PATH=.local/models/faster-whisper-small
+ASR_CONCURRENCY=1
+```
 
 #### Bước 3: Khởi động hạ tầng Docker
 ```powershell
@@ -219,12 +233,12 @@ Sau khi khởi chạy thành công:
 Các biến cấu hình AI được khai báo trong [`.env.example`](.env.example):
 
 - `AI_ENABLED`: Đặt `true` để bật tóm tắt, hỏi đáp RAG và Trợ lý AI LMS.
-- `AI_PROVIDER`: Chọn `auto`, `agy`, `gemini`, hoặc `ollama`.
-  - `agy`: dùng Antigravity CLI cục bộ (`AGY_PATH`, `AGY_MODEL_ID`, `AGY_TIMEOUT_SEC`).
-  - `gemini`: dùng Gemini API (`GEMINI_API_KEY`, `GEMINI_MODEL_ID=gemini-2.5-flash`).
+- `AI_PROVIDER`: Chọn `auto`, `agy`, `gemini`, hoặc `ollama` (AI chạy bằng **tài khoản / API key / máy cục bộ của chính người triển khai**, không phụ thuộc tài khoản của tác giả repo). Với `auto`, hệ thống tự phát hiện theo thứ tự ưu tiên trên máy bạn:
+  - `agy`: dùng Antigravity CLI cục bộ đang đăng nhập trên máy (`AGY_PATH`, `AGY_MODEL_ID`, `AGY_TIMEOUT_SEC`).
+  - `gemini`: dùng Gemini API key riêng của bạn (`GEMINI_API_KEY`, `GEMINI_MODEL_ID=gemini-2.5-flash`).
   - `ollama`: dùng mô hình local qua `OLLAMA_URL` (`GENERATION_MODEL_ID=qwen3:4b`, `EMBEDDING_MODEL_ID=qwen3-embedding:0.6b`). Có sẵn profile `ai` trong `infra/compose/compose.yaml`.
   - Khi Ollama embedding không hoạt động hoặc chưa kéo model embedding, hệ thống tự động fallback sang bộ vector cục bộ `LocalHashEmbedding` (`local-hash-v1`) kết hợp truy xuất từ khóa để giữ tính năng RAG & tóm tắt luôn chạy ổn định.
-- `ASR_MODEL_PATH`: Đường dẫn thư mục model `faster-whisper` local (nếu để trống hoặc chưa bật ASR, giảng viên vẫn có thể nhập/tải tệp phụ đề `.srt`/`.vtt` trực tiếp).
+- `ASR_MODEL_PATH`: Đường dẫn thư mục model `faster-whisper` local (ví dụ `.local/models/faster-whisper-small` đã tải ở Bước 1; nếu để trống, giảng viên vẫn có thể nhập/tải tệp phụ đề `.srt`/`.vtt` trực tiếp).
 
 ---
 
